@@ -14,7 +14,7 @@ doc.styles.add("PLAN", font="arial.ttf")
 for n, c, lw in [("WALL", 7, 50), ("WALL-FILL", 8, 13), ("DOOR", 30, 25), ("WINDOW", 4, 25),
                  ("FURNITURE", 9, 13), ("SANITARY", 5, 13), ("STAIR", 6, 18), ("TEXT", 7, 25),
                  ("DIM", 1, 13), ("LANDSCAPE", 3, 13), ("PAVING", 8, 13), ("WATER", 5, 13),
-                 ("BEAM-ABOVE", 8, 13), ("ROOF", 8, 18), ("ELEVATION", 7, 30), ("CLADDING", 32, 13)]:
+                 ("BEAM-ABOVE", 8, 13), ("STEELWORK", 32, 25), ("ROOF", 8, 18), ("ELEVATION", 7, 30), ("CLADDING", 32, 13)]:
     doc.layers.add(n, color=c, lineweight=lw)
 ds = doc.dimstyles.new("PLAN-CM")
 for k, v in dict(dimtxt=170, dimasz=110, dimtsz=70, dimexe=80, dimexo=80, dimgap=50, dimdec=0,
@@ -80,7 +80,7 @@ class Floor:
             rect(x0, h-50, c+50, h, "WINDOW"); rect(c-50, h, x1, h+50, "WINDOW")
         s.tag(t, x0, y0, x1, y1, out)
     def door(s, t, x0, y0, x1, y1, hinge, swing):
-        s.items.append([t, x0, y0, x1, y1])
+        s.items.append([t, x0, y0, x1, y1, hinge, swing])
         s.open.append(box(x0, y0, x1, y1)); rect(x0, y0, x1, y1, "BEAM-ABOVE")
         SCHED[t] = SCHED.get(t, 0) + 1
         if swing in "ud":
@@ -229,7 +229,13 @@ rect(4700, 8700, 9100, 9900, "PAVING"); text("DECK", 8400, 9480, 130)
 for y in range(8900, 9900, 200): line(4700, y, 9100, y, "PAVING")
 plant(8350, 11300, 720); plant(5100, 12050, 380)
 poly([(4700, 10250), (6500, 10250), (6500, 11150), (4700, 11150)], "WATER"); text("LILY POND", 5600, 10700, 130, L="WATER")
-room("REAR COURTYARD", 6500, 12000, 5000, 3900, 150)
+for x in (4500, 9180): rect(x, 9940, x+120, 10060, "STEELWORK")
+rect(4450, 9950, 9350, 10050, "STEELWORK", linetype="DASHED")
+for x in range(4650, 9300, 350): line(x, 8700, x, 10250, "STEELWORK", linetype="DASHED")
+rect(4450, 12470, 5550, 12530, "STEELWORK"); rect(8250, 12470, 9350, 12530, "STEELWORK"); line(5550, 12500, 8250, 12500, "STEELWORK", linetype="DASHED")
+rect(4400, 10400, 4500, 12300, "STEELWORK"); rect(4450, 1330, 5350, 1390, "STEELWORK")
+text("STEEL + WOOD PERGOLA ABOVE", 6900, 10350, 100, L="STEELWORK"); text("LASER-CUT SCREEN", 5000, 12730, 90, L="STEELWORK"); text("GREEN TRELLIS", 4600, 11350, 90, L="STEELWORK", rot=90)
+room("REAR COURTYARD", 6500, 11850, 5000, 3900, 150)
 # dims
 chain([0, 4400, 9400, 13800], 12600, 13500); dim(0, 12600, 13800, 12600, 14000)
 chain([0, 200, 4500, 4700, 6700, 6900, 10360, 10560, 12400, 12600], 0, -700, False); dim(0, 0, 0, 12600, -1250)
@@ -285,6 +291,14 @@ text("BATH 4", 11520, 5480, 130); text("260x145", 11520, 5280, 100)
 # balconies and lower roofs
 rect(4400, 6925, 9400, 8700, "ROOF"); line(4400, 8600, 9400, 8600, "WINDOW")
 room("REAR BALCONY", 6900, 7950, 5000, 1775, 150)
+for x in (4460, 6870, 9280): rect(x, 8500, x+60, 8560, "STEELWORK")
+for x in range(4500, 9400, 600): line(x, 6925, x, 8600, "STEELWORK", linetype="DASHED")
+text("STEEL + GLASS PERGOLA", 6900, 7250, 100, L="STEELWORK")
+for y in (-4900, -2500):
+    for x in (10300, 13620): rect(x, y, x+80, y+80, "STEELWORK")
+rect(10300, -4900, 13700, -100, "STEELWORK", linetype="DASHED")
+for y in range(-4600, -700, 300): line(10300, y, 13700, y, "STEELWORK", linetype="DASHED")
+text("STEEL + WOOD PERGOLA ABOVE", 12000, -1250, 110, L="STEELWORK")
 for x in (4800, 9000): plant(x, 8250, 270)
 rect(9400, 6050, 13800, 12600, "ROOF"); rect(9600, 6050, 13650, 12450, "ROOF")
 for r in range(2):

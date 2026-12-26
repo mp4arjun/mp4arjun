@@ -8,7 +8,7 @@ from shapely.geometry import box as sbox, Polygon
 from shapely.ops import unary_union
 ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--views", default="")
 ap.add_argument("--scale", type=int, default=100); ap.add_argument("--samples", type=int, default=96)
-ap.add_argument("--save"); ap.add_argument("--glb"); a = ap.parse_args()
+ap.add_argument("--dump", required=True, help="geometry written by ../sketchup/build_skp.py"); ap.add_argument("--skp", default="", help="render these scenes of the SketchUp file instead"); ap.add_argument("--save"); ap.add_argument("--glb"); a = ap.parse_args()
 random.seed(4); np.random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -157,13 +157,12 @@ def zr(t, k, x0, y0):
     if t == "V": return 1.8, 2.4
     return (.9, 2.4) if k == "F" or (x0 < 4.5 and y0 > 6.9) else (.6, 2.1)
 NP = dict(W1=4, W2=3, W3=3, W4=2, W5=2, V=1, FG=1, SD1=3, SD2=2)
-extrude("Plinth", FG_, 0, .42, GREY); extrude("Ground floor tiles", FG_, .42, .45, FLOOR)
-extrude("First floor slab", FG_, 3.45, 3.585, WHITE); extrude("First floor tiles", FF_, 3.585, 3.6, FLOOR)
+extrude("Plinth", FG_, 0, .42, GREY); extrude("Ground floor tiles", FG_, .42, .44, FLOOR); STH = sbox(.2, 4.7, 3.15, 6.7)
+extrude("First floor slab", FG_.difference(STH), 3.45, 3.58, WHITE); extrude("First floor tiles", FF_.difference(STH), 3.58, 3.592, FLOOR)
 extrude("Open roof finish", FG_.difference(FF_), 3.585, 3.6, CONC); extrude("Roof slab", FF_, 6.6, 6.75, WHITE)
 allitems = []
 for k in "GF":
-    z0, z1 = Z[k]; W = unary_union([sbox(*[c/1000 for c in w]) for w in geo[k]["walls"]]); its = [(t, *[c/1000 for c in b]) for t, *b in geo[k]["items"]]
-    extrude("Walls "+k, W.difference(unary_union([sbox(*i[1:]) for i in its])), z0, z1, WHITE)
+    z0, z1 = Z[k]; W = unary_union([sbox(*[c/1000 for c in w]) for w in geo[k]["walls"]]); its = [(t, *[c/1000 for c in b]) for t, *b in [i[:5] for i in geo[k]["items"]]]
     fill, fr, gl, wd, cu = [], [], [], [], []
     for t, x0, y0, x1, y1 in its:
         s_, h = zr(t, k, x0, y0); s_ += z0; h += z0; allitems.append((k, t, x0, y0, x1, y1, s_, h))
@@ -184,7 +183,7 @@ for k in "GF":
         for i in range(1, n): m_ = u0+(u1-u0)*i/n; fr.append(q(m_-.03, s_+e, m_+.03, h-e, .08))
         gl.append(q(u0+e, s_+e, u1-e, h-e, .008)); 
         if t == "V": fr += [q(u0+e, s_+.1+i*.09, u1-e, s_+.115+i*.09, .09) for i in range(5)]
-        elif t not in ("FG", "SD1"):
+        elif False:  # curtains now come from the interior model
             inside = {0: 1, 1: -1}
             wing0 = 0 if (x0+x1)/2 < 4.6 else (9.4 if (x0+x1)/2 > 9.3 else 4.4); mid = wing0 + (2.2 if wing0 != 4.4 else 2.5)
             sg = (1 if mid > c else -1) if vert else (1 if c < (4 if k == "F" and y0 < 5 else 6) else -1)
@@ -195,7 +194,7 @@ for k in "GF":
                     for zz in (max(z0+.02, s_-.15) if t != "SD2" else z0+.02, h+.12): V.append((d, u, zz) if vert else (u, d, zz))
                 for i in range(m_): F.append((2*i, 2*i+2, 2*i+3, 2*i+1))
                 o = mesh("Curtain", V, F, CURT); [setattr(p, "use_smooth", True) for p in o.data.polygons]
-    boxes("Lintels and sills "+k, fill, WHITE); boxes("Frames "+k, fr, ALU); boxes("Glass "+k, gl, GLASS); boxes("Doors "+k, wd, TEAK)
+    boxes("Frames "+k, fr, ALU); boxes("Glass "+k, gl, GLASS); boxes("Doors "+k, wd, TEAK)
 def cap(name, g, z0, z1, over=0, t=.15, mat=WHITE):
     g2 = g.buffer(over, join_style=2); extrude(name, g2.difference(g2.buffer(-t-over, join_style=2)), z0, z1, mat)
 # parapets
@@ -211,7 +210,7 @@ boxes("Box frame left", [(-.15, -.6, 3.6, 4.55, 0, 3.8), (-.15, -.6, 3.8, .05, 0
 boxes("Box frame right", [(9.25, -.6, 3.42, 10.1, 0, 3.6), (9.25, -.6, 3.6, 9.45, 0, 6.6), (13.75, -.6, 3.6, 13.95, 0, 6.6)], WHITE)
 boxes("Timber louvers", [(3.55+i*.12, -.42, 3.8, 3.59+i*.12, -.28, 6.6) for i in range(7)], TEAK)
 # lower roofs
-cap("Parapet suite wing", sbox(9.4, 6.05, 13.8, 12.6), 3.6, 4.2); cap("Parapet work area", sbox(0, 10.56, 4.4, 12.6), 3.6, 4.2)
+cap("Parapet suite wing", sbox(9.4, 6.05, 13.8, 12.6).difference(sbox(9.4, 6.05, 9.6, 6.925)), 3.6, 4.2); cap("Parapet work area", sbox(0, 10.56, 4.4, 12.6), 3.6, 4.2)
 # claddings
 def holes(axis, pos, lo, hi, zl, zh):
     g = sbox(lo, zl, hi, zh)
@@ -235,8 +234,6 @@ for k, t, x0, y0, x1, y1, s_, h in allitems:
     elif y1 in (12.6,): sh.append((x0-e, y1, zt, x1+e, y1+.5, zt+.08))
 sh += [(3.05, 12.6, 2.62, 4.25, 13.3, 2.70)]
 boxes("Sun shades", sh, WHITE)
-# pergola over the sit-out
-B("Pergola beam", 4.4, 1.3, 3.0, 9.4, 1.5, 3.15, WHITE); boxes("Pergola rafters", [(4.6+i*.4, 1.15, 3.15, 4.68+i*.4, 3, 3.29) for i in range(12)], TEAKY); B("Pergola glass", 4.45, 1.25, 3.29, 9.35, 3, 3.302, RAIL)
 # car porch and balcony over it
 boxes("Porch columns", [(10.2, -5, 0, 10.5, -4.7, 3.3), (13.5, -5, 0, 13.8, -4.7, 3.3)], LATERITE); B("Porch slab", 10.1, -5.1, 3.3, 13.9, 0, 3.585, WHITE); B("Porch deck", 10.15, -5.05, 3.585, 13.85, 0, 3.6, DECK)
 def rail(pts):
@@ -254,15 +251,10 @@ for r_ in range(2):
     for c_ in range(3):
         o = B("Solar panel", 0, 0, 0, 1.1, 2.1, .035, SOLAR); o2 = boxes("Solar frame", [(0, 0, -.01, 1.1, .03, .045), (0, 2.07, -.01, 1.1, 2.1, .045), (0, 0, -.01, .03, 2.1, .045), (1.07, 0, -.01, 1.1, 2.1, .045), (.2, 1.9, -.45, .24, 1.94, 0), (.86, 1.9, -.45, .9, 1.94, 0)], STEEL)
         for q in (o, o2): q.matrix_world = Matrix.Translation((9.95+c_*1.2, 7.5+r_*2.35, 3.72)) @ Matrix.Rotation(math.radians(11), 4, "X")
-# dining, seen through the glass
-boxes("Dining furniture", [(5.9, 6.6-.9, 1.17, 7.7, 7.5-.9, 1.21), (6, 5.8, .45, 6.08, 5.88, 1.17), (7.52, 5.8, .45, 7.6, 5.88, 1.17), (6, 6.42, .45, 6.08, 6.5, 1.17), (7.52, 6.42, .45, 7.6, 6.5, 1.17)]
-      + [b for x in (6.05, 6.6, 7.15) for y, bk in ((5.2, 5.2), (6.7, 7.08)) for b in ((x, y, .86, x+.42, y+.42, .92), (x, bk, .92, x+.42, bk+.04, 1.35), (x, y, .45, x+.04, y+.04, .86), (x+.38, y, .45, x+.42, y+.04, .86), (x, y+.38, .45, x+.04, y+.42, .86), (x+.38, y+.38, .45, x+.42, y+.42, .86))], TEAK)
-boxes("Lounge furniture", [(6, 3.35, 3.6, 8, 4.15, 4.0), (6, 3.35, 4, 8, 3.6, 4.4), (.3, 1.4, .45, 1.1, 3.3, .87), (1.25, .35, .45, 3.25, 1.1, .87)], FAB)
 def ball(name, x, y, z, r, mat, col=HOUSE):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, z), segments=24, ring_count=12); o = bpy.context.object; o.name = name
     for c in o.users_collection: c.objects.unlink(o)
     col.objects.link(o); o.data.materials.append(mat); [setattr(p, "use_smooth", True) for p in o.data.polygons]
-for x in (6.3, 6.8, 7.3): ball("Pendant", x, 6.15, 2.2, .1, LAMP); B("Pendant cord", x-.004, 6.146, 2.3, x+.004, 6.154, 3.45, ALU)
 lampbox = [(10.8, -3, 3.285, 11, -2.8, 3.3), (13, -3, 3.285, 13.2, -2.8, 3.3)]
 # square up/down wall sconces: x, y, z, outward normal
 SCONCES = [(.45, -.04, 2.35, 0, -1), (3.9, 0, 2.35, 0, -1), (6.1, 2.985, 2.3, 0, -1), (7.7, 2.985, 2.3, 0, -1), (9.8, 0, 2.3, 0, -1), (11.3, 0, 2.2, 0, -1), (12.8, 0, 2.2, 0, -1),
@@ -286,6 +278,52 @@ B("Water tank stand", 1.2, 5.0, 6.77, 3.0, 6.4, 7.0, WHITE)
 bpy.ops.mesh.primitive_cylinder_add(radius=.55, depth=1.1, location=(2.1, 5.7, 7.55), vertices=48); o = bpy.context.object; o.name = "Water tank"
 for c in o.users_collection: c.objects.unlink(o)
 HOUSE.objects.link(o); o.data.materials.append(M("Tank", (.75, .75, .73), .5).m); [setattr(p, "use_smooth", len(p.vertices) == 4) for p in o.data.polygons]
+
+# ---------------- interior, steelwork and outdoor furniture: same faces as the SketchUp file ----------------
+import pickle
+DP = pickle.load(open(a.dump, "rb")); SKD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sketchup"); IM = {}
+ROUGH = {"Floor marble": .12, "Marble white": .15, "Granite": .3, "Tile grey": .3, "Tile bath": .18, "Tile green": .18, "Tile blue": .18, "Tile subway": .15, "Athangudi": .25, "Floor wood": .35, "Teak": .42, "Oak": .45, "Walnut": .4, "Leather tan": .42, "Corten steel": .8, "Concrete": .8,
+         "Black gloss": .06, "Black steel": .42, "Laminate cream": .3, "Laminate green": .3, "Ceramic white": .12, "Ceramic green": .18, "Mirror": .01, "Chrome": .08, "Steel": .28, "Brass": .22, "Water": .03}
+METAL = {"Mirror": 1, "Chrome": 1, "Steel": 1, "Brass": 1, "Black steel": .5}
+def lin(c): return tuple((x/255/12.92 if x/255 <= .04045 else ((x/255+.055)/1.055)**2.4) for x in c)
+def skmat(n):
+    if n in IM: return IM[n]
+    if n == "Wall exterior": m_ = WHITE
+    elif n == "Glass": m_ = GLASS
+    elif n == "Water": m_ = WATER
+    elif n in ("LED warm", "Lamp glow"): m_ = emit("SK "+n, (1, .74, .44), 5 if n == "LED warm" else 3); m_.cycles.emission_sampling = "NONE"
+    elif n == "Screen": m_ = emit("SK Screen", (.34, .48, .72), 1.0)
+    elif n in ("Leaf", "Leaf light"): m_ = LEAF
+    elif n in DP["tex"]:
+        k = M("SK "+n, (.5, .5, .5), ROUGH.get(n, .85)); t = k.n("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(SKD, DP["tex"][n]), check_existing=True); k.l(t.outputs[0], k.b.inputs["Base Color"])
+        if n.startswith(("Fabric", "Rug", "Carpet")): k.b.inputs["Sheen Weight"].default_value = .4
+        if n.startswith(("Fabric", "Rug", "Carpet", "Corten", "Concrete", "Leather")): k.bump(k.noise(k.pos(), 220 if n[0] in "FRC" else 60, 3), .25, .002)
+        m_ = k.m
+    else:
+        k = M("SK "+n, lin(DP["rgb"][n][0]), ROUGH.get(n, .7), METAL.get(n, 0)); m_ = k.m
+    IM[n] = m_; return m_
+SKIP = ("Doors", "Windows"); DROP = {"FF Slab", "Roof + parapets", "Exterior finishes", "Site", "Trees + plants", "Room names", "Courtyards"}; MESH = {}
+def skmesh(nm_):
+    if nm_ in MESH: return MESH[nm_]
+    import bmesh
+    V, F, UV, MI, SM, mats = [], [], [], [], [], []
+    for mat, soft, rings, uv in DP["defs"][nm_]:
+        if mat not in mats: mats.append(mat)
+        flat = [q for r_ in rings for q in r_]; fu = [q for r_ in uv for q in r_]; n = len(V); V += flat
+        if len(rings) == 1 and len(flat) <= 4: fs = [tuple(range(len(flat)))]
+        elif len(rings) == 1 and len(flat) > 12 and nm_[:5] != "Walls": fs = [tuple(range(len(flat)))]
+        else:
+            fs = [tuple(t) for t in tessellate_polygon([[Vector(q) for q in r_] for r_ in rings])]; e = [Vector(q) for q in rings[0]]; nn = sum((((e[i]-e[0]).cross(e[(i+1) % len(e)]-e[0])) for i in range(len(e))), Vector())
+            fs = [t if (Vector(flat[t[1]])-Vector(flat[t[0]])).cross(Vector(flat[t[2]])-Vector(flat[t[0]])).dot(nn) > 0 else t[::-1] for t in fs]
+        for t in fs: F.append(tuple(n+i for i in t)); UV += [fu[i] for i in t]; MI.append(mats.index(mat)); SM.append(soft)
+    me = bpy.data.meshes.new(nm_); me.from_pydata(V, [], F); [me.materials.append(skmat(m_)) for m_ in mats]
+    ul = me.uv_layers.new(name="UV"); ul.data.foreach_set("uv", [c for q in UV for c in q]); me.polygons.foreach_set("material_index", MI); me.polygons.foreach_set("use_smooth", SM)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(me); bm.free()
+    if any(SM) and not all(SM): me.set_sharp_from_angle(angle=math.radians(50))
+    MESH[nm_] = me; return me
+for nm_, full, x, y, z, rot, tag in DP["inst"]:
+    if tag in DROP or tag[3:] in SKIP: continue
+    o = bpy.data.objects.new(full, skmesh(nm_)); o.location = (x, y, z); o.rotation_euler[2] = math.radians(rot); HOUSE.objects.link(o)
 
 # ---------------- site ----------------
 X0, X1, Y0, Y1 = -3.5, 17.3, -9.5, 16
@@ -402,32 +440,32 @@ TREES = [tree("Tree A", 7.5, LEAF, 14, .17), tree("Tree B", 6.5, LEAF2, 14, .16)
 PALMS = [palm("Coconut palm A", 9.5, 1.3), palm("Coconut palm B", 7.8, -.9)]; ARECA = palm("Areca", 2.0, .1, 13, 1.25, .035)
 BUSH = shrub("Shrub", .42, 1300, LEAF2, .075); BUSH2 = shrub("Bougainvillea shrub", .5, 1500, LEAF, .07, BLOOM); CL = clump("Heliconia clump", 26, 1.0, .05, LEAF); CL2 = clump("Spider lily", 40, .5, .018, GRASS)
 # inside plot
-put(SMALL, 8.5, 11.2, 0, .85); put(ARECA, 4.8, 9.95, 0, .7); put(ARECA, 9.0, 12.2, 0, .8)
-for x, y, m_, s_ in [(4.75, .3, CL, .9), (5.5, .75, BUSH, .8), (5.1, 1.0, CL2, 1), (8.4, .8, BUSH, .8), (9.0, .35, CL, .9), (8.2, .25, CL2, 1), (4.75, 11.7, CL, .8), (6.95, 10.6, CL2, 1), (7.1, 11.1, CL2, .8), (6.9, 12.2, BUSH, .7), (7.6, 12.3, CL, .8), (9.0, 10.3, CL, .8), (8.95, 11.0, BUSH, .7)]: put(m_, x, y, 0, s_)
+put(SMALL, 8.5, 11.2, 0, .85)
+for x, y, m_, s_ in [(4.75, .3, CL, .9), (5.5, .75, BUSH, .8), (5.1, 1.0, CL2, 1), (8.4, .8, BUSH, .8), (9.0, .35, CL, .9), (8.2, .25, CL2, 1), (6.95, 10.6, CL2, 1), (7.1, 11.1, CL2, .8), (6.9, 12.2, BUSH, .7), (7.6, 12.3, CL, .8), (8.8, 10.6, CL2, .9)]: put(m_, x, y, 0, s_)
 put(ARECA, 5.4, .35, 0, .8)
 for i in range(11): put(BUSH if i % 3 else BUSH2, -2.9+i*1.15, Y0+.55+R(-.05, .05), 0, R(.85, 1.1))
 for y in np.arange(-7.5, 15.5, 1.5): put(random.choice([BUSH, CL, BUSH2]), X0+.5, y, 0, R(.7, 1.0)); put(random.choice([BUSH, CL, BUSH]), X1-.5, y, 0, R(.7, 1.0))
 for x in np.arange(-2.5, 17, 1.4): put(random.choice([BUSH, CL, CL2]), x, Y1-.5, 0, R(.7, 1.05))
 for i in range(5): put(CL2, .4+i*.75, -.95, 0, .8)
 for x, y, m_, s_ in [(-1.6, -7.2, BUSH2, 1.3), (-.6, -7.7, CL, 1.1), (-2.2, -6.2, CL, 1.2), (15.6, -7.6, BUSH2, 1.2), (16.2, -6.6, CL, 1.1)]: put(m_, x, y, 0, s_)
-for x, y in ((10.6, -4.6), (13.4, -4.6)): B("Planter", x-.2, y-.2, 3.6, x+.2, y+.2, 4.0, GREY); put(CL, x, y, 3.98, .8)
-for x in (4.8, 9.0): B("Planter", x-.2, 8.05, 3.6, x+.2, 8.45, 4.0, GREY); put(CL, x, 8.25, 3.98, .75)
-for x in (4.75, 9.05): B("Planter", x-.2, 1.5, .45, x+.2, 1.9, .9, GREY); put(ARECA if x < 5 else CL, x, 1.7, .88, .55 if x < 5 else .8)
 # neighbourhood: kept clear of the camera lanes
 BG = []
 S_, N_ = (215, 42), (52, 44)
 VIEWS = {  # name: eye, target, lens, sun(az, el), level camera, dusk
- "01_front": ((7.2, -23.5, 3.3), (7.0, 0, 3.4), 29, S_, True, False),
- "02_front_left_corner": ((-8.5, -15.5, 3.4), (6.2, 1.5, 3.1), 28, S_, True, False),
- "03_front_right_corner": ((22.5, -16, 3.6), (7.6, 1.5, 3.1), 28, (150, 40), True, False),
- "04_left_side": ((-14.5, 5.2, 5.2), (0, 6.0, 3.0), 26, (262, 40), True, False),
- "05_right_side": ((29, 5.4, 5.6), (13.8, 5.2, 2.7), 26, (98, 42), True, False),
- "06_rear": ((6.9, 30.0, 6.2), (6.9, 9, 2.9), 28, N_, True, False),
- "07_rear_left_corner": ((-9.5, 25.5, 7.5), (5.5, 8.0, 2.8), 28, (320, 44), False, False),
- "08_rear_right_corner": ((24.5, 25.5, 7.5), (8.5, 8.0, 2.8), 28, N_, False, False),
- "09_aerial": ((-9.5, -19, 19.5), (7.2, 3.2, 1.0), 28, S_, False, False),
- "10_entrance": ((5.4, -6.6, 1.75), (7.2, 3, 2.5), 22, S_, True, False),
- "11_rear_courtyard": ((5.0, 15.6, 2.7), (7.0, 8.6, 2.6), 21, (20, 52), True, False),
+ "01_front": ((7.2, -23.5, 3.3), (7.0, 0, 3.4), 29, S_, True, True),
+ "02_front_left_corner": ((-8.5, -15.5, 3.4), (6.2, 1.5, 3.1), 28, S_, True, True),
+ "03_front_right_corner": ((22.5, -16, 3.6), (7.6, 1.5, 3.1), 28, (150, 40), True, True),
+ "04_left_side": ((-14.5, 5.2, 5.2), (0, 6.0, 3.0), 26, (262, 40), True, True),
+ "05_right_side": ((29, 5.4, 5.6), (13.8, 5.2, 2.7), 26, (98, 42), True, True),
+ "06_rear": ((6.9, 30.0, 6.2), (6.9, 9, 2.9), 28, N_, True, True),
+ "07_rear_left_corner": ((-9.5, 25.5, 7.5), (5.5, 8.0, 2.8), 28, (320, 44), False, True),
+ "08_rear_right_corner": ((24.5, 25.5, 7.5), (8.5, 8.0, 2.8), 28, N_, False, True),
+ "09_aerial": ((-9.5, -19, 19.5), (7.2, 3.2, 1.0), 28, S_, False, True),
+ "10_entrance": ((5.4, -6.6, 1.75), (7.2, 3, 2.5), 22, S_, True, True),
+ "11_rear_courtyard": ((7.0, 14.95, 2.1), (6.85, 8.6, 2.3), 19, (20, 52), True, True),
+ "16_front_morning": ((3.6, -21.5, 1.9), (7.0, 0, 3.0), 25, (128, 30), True, False), "13_pergola_terrace": ((10.55, -.35, 5.35), (13.1, -4.6, 4.75), 19, S_, True, True), "14_rear_balcony": ((9.25, 7.35, 5.25), (5.0, 7.95, 4.75), 20, S_, True, True), "15_courtyard_deck": ((9.0, 12.2, 1.75), (5.4, 8.9, 1.75), 19, S_, True, True),
+ "20_living": ((3.95, 4.25, 1.95), (1.35, .9, 1.35), 19, (215, 38), True, False), "21_living_tv": ((3.75, .55, 1.95), (1.75, 4.5, 1.6), 19, (215, 38), True, False), "22_dining": ((4.75, 3.45, 2.0), (7.5, 8.4, 1.6), 20, (30, 45), True, False), "23_kitchen": ((4.75, 7.05, 2.0), (1.2, 9.6, 1.55), 20, (285, 35), True, False), "24_suite": ((9.85, 11.75, 1.95), (12.6, 7.6, 1.35), 19, (75, 35), True, False), "25_bedroom2": ((9.95, 3.95, 1.95), (12.8, .6, 1.3), 19, (100, 35), True, False), "26_bath1": ((11.42, 6.2, 2.0), (13.2, 6.95, 1.55), 16, (90, 40), True, False), "27_staircase": ((5.95, 4.85, 1.95), (1.3, 5.9, 2.05), 20, (285, 35), True, False),
+ "30_theatre": ((3.85, 7.05, 5.35), (1.6, 10.3, 4.75), 18, (285, 35), True, True), "31_lounge": ((4.65, 6.45, 5.1), (8.0, 3.6, 4.6), 19, (200, 40), True, False), "32_bedroom3": ((3.45, 2.75, 5.1), (.5, .9, 4.5), 18, (215, 38), True, False), "33_bedroom4": ((13.3, 3.75, 5.1), (10.0, 1.0, 4.55), 19, (190, 38), True, False),
  "12_front_evening": ((2.5, -19.0, 2.4), (7.3, 0, 3.3), 26, (250, 0), True, True)}
 def blocks(x, y, view):
     p = Vector((x, y)); out = False
@@ -496,28 +534,48 @@ no = nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = .75;
 rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].position = .50; rp.color_ramp.elements[1].position = .74; nt.links.new(no.outputs["Fac"], rp.inputs[0])
 mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(nm("MULTIPLY", rp.outputs[0], nm("MINIMUM", nm("MULTIPLY", nm("MAXIMUM", sep.outputs[2], 0), 4), .8)), mx.inputs[0]); nt.links.new(sky.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1); nt.links.new(mx.outputs[2], bg.inputs[0])
 sun = bpy.data.lights.new("Sun", "SUN"); so = bpy.data.objects.new("Sun", sun); sc.collection.objects.link(so); sun.angle = math.radians(.6)
-def light(az, el, dusk=True):
+def light(az, el, dusk=True, n_=""):
     d = Vector((math.sin(math.radians(az))*math.cos(math.radians(el)), math.cos(math.radians(az))*math.cos(math.radians(el)), math.sin(math.radians(el))))
     so.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); sky.sun_rotation = math.radians(az); sky.sun_elevation = math.radians(el)
     if dusk: sun.energy = 1.1; sun.color = (1, .55, .28); sun.angle = math.radians(4); so.rotation_euler = Vector((math.sin(math.radians(az)), math.cos(math.radians(az)), .16)).to_track_quat("Z", "Y").to_euler(); bg.inputs[1].default_value = 1.05; mx.inputs[7].default_value = (.42, .33, .36, 1); sky.sun_elevation = math.radians(.3)
     else: sun.energy = 4.2; sun.color = (1, .91, .79); bg.inputs[1].default_value = .13; mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1)
-    for o in EVE: o.hide_render = not dusk
+    inside = n_[:2] >= "20"
+    for o in EVE: o.hide_render = False; o.data.color = (1, .70, .42) if dusk else (1, .84, .66)
+    for o in sc.collection.objects:
+        if o.name.startswith("Sconce light"): o.hide_render = inside
     LAMP.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 28 if dusk else 3
 EVE = []
 def area(x, y, z, sx, sy, p):
     l = bpy.data.lights.new("Evening", "AREA"); l.shape = "RECTANGLE"; l.size = sx; l.size_y = sy; l.energy = p; l.color = (1, .70, .42); o = bpy.data.objects.new("Evening light", l); o.location = (x, y, z); sc.collection.objects.link(o); EVE.append(o)
-for x, y, z, p in [(2.2, 2.3, 3.4, 70), (6.9, 5.5, 3.4, 90), (2.2, 8.5, 3.4, 70), (11.6, 2, 3.4, 45), (11.6, 10, 3.4, 60), (2.2, 1.6, 6.55, 55), (6.9, 5, 6.55, 80), (11.6, 2, 6.55, 60), (2.2, 8.6, 6.55, 35), (2.2, 5.7, 6.55, 40)]: area(x, y, z, 1.2, 1.2, p)
+for x, y, z, p in [(2.2, 2.3, 3.1, 60), (6.9, 5.2, 3.1, 90), (2.4, 8.7, 3.1, 60), (12, 2.2, 3.1, 50), (11.6, 10, 3.1, 65), (12.2, 5.1, 3.1, 25), (12.4, 6.7, 3.1, 25), (10.2, 5.1, 3.1, 12), (10.4, 6.7, 3.1, 12), (2.8, 11.4, 3.1, 20), (2.2, 5.7, 6.3, 45), (2.2, 1.6, 6.25, 50), (6.9, 5, 6.25, 75), (11.9, 2.2, 6.25, 55), (2.2, 8.6, 6.15, 26), (1.4, 3.8, 6.25, 18), (12.2, 5.1, 6.25, 25), (10.2, 5.1, 6.25, 12)]: area(x, y, z, 1.0, 1.0, p)
+area(6.9, 9.4, 2.8, 4.2, .3, 45); area(12, -2.6, 6.1, 2.6, 3, 40); area(6.9, 7.8, 6.05, 4, .3, 18)
+for x, y, tx_, ty_, p in [(5.0, 13.7, 5.0, 12.5, 60), (8.8, 13.7, 8.8, 12.5, 60), (8.0, 12.9, 8.5, 11.4, 40), (5.6, 11.6, 4.5, 11.3, 45), (4.95, .55, 4.95, 1.4, 30)]:
+    l = bpy.data.lights.new("Garden spot", "SPOT"); l.energy = p; l.color = (1, .62, .30); l.spot_size = math.radians(85); l.spot_blend = .7; l.shadow_soft_size = .04; o = bpy.data.objects.new("Sconce light garden", l); o.location = (x, y, .1); o.rotation_euler = Vector((x-tx_, y-ty_, -1.5)).to_track_quat("Z", "Y").to_euler(); sc.collection.objects.link(o)
 area(12, -2.5, 3.27, 2, 3, 40); area(6.9, 2.2, 2.98, 3.5, .15, 28)
 cam = bpy.data.cameras.new("Cam"); co = bpy.data.objects.new("Camera", cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_end = 500
-r_ = sc.render; r_.engine = "CYCLES"; c = sc.cycles; c.device = "CPU"; c.samples = a.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
-c.max_bounces = 8; c.diffuse_bounces = 3; c.glossy_bounces = 4; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6
+r_ = sc.render; r_.engine = "CYCLES"; c = sc.cycles; c.device = "CPU"; c.samples = a.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
+c.max_bounces = 7; c.diffuse_bounces = 3; c.glossy_bounces = 4; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6
 r_.resolution_x, r_.resolution_y, r_.resolution_percentage = 1600, 900, a.scale; r_.use_persistent_data = True; r_.image_settings.file_format = "JPEG"; r_.image_settings.quality = 93
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 def setview(n):
     for o in BG: o.hide_render = o.hide_viewport = blocks(o.location.x, o.location.y, n)
     e, t, lens, s_, level, dusk = VIEWS[n]; e, t = Vector(e), Vector(t); co.location = e; cam.lens = lens; d = t-e; cam.shift_y = 0
     if level: h = math.hypot(d.x, d.y); cam.shift_y = (d.z/h)*lens/cam.sensor_width; d.z = 0
-    co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); dusk = True; light(*s_, dusk); sc.view_settings.exposure = .8
+    co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); light(*s_, dusk, n); sc.view_settings.exposure = .8 if dusk else 1.2 if n[:2] >= "20" else .5
+if a.skp:
+    for c_ in (HOUSE, SITE, PLANTS): c_.hide_render = True
+    K = bpy.data.collections.new("SKP"); sc.collection.children.link(K); obs = []
+    for nm_, full, x, y, z, rot, tag in DP["inst"]:
+        o = bpy.data.objects.new(full, skmesh(nm_)); o.location = (x, y, z); o.rotation_euler[2] = math.radians(rot); K.objects.link(o); obs.append((o, tag))
+    gp = B("Backdrop", -90, -90, -.3, 110, 110, -.2, CONC, K)
+    for n, e, t, f_, hid in DP["scenes"]:
+        if n[:2] not in a.skp.split(","): continue
+        light(215, 48, False, "20"); sc.view_settings.exposure = .55
+        for o in EVE: o.hide_render = True
+        for o, tag in obs: o.hide_render = tag in hid
+        e, t = Vector(e), Vector(t); co.location = e; cam.shift_y = 0; pl = "plan" in n; cam.type = "ORTHO" if pl else "PERSP"; cam.ortho_scale = 40; cam.sensor_fit = "VERTICAL"; cam.angle_y = math.radians(f_); cam.sensor_fit = "AUTO" if pl else "VERTICAL"
+        co.rotation_euler = (0, 0, 0) if pl else (t-e).to_track_quat("-Z", "Y").to_euler(); r_.filepath = os.path.join(os.path.abspath(a.out), "SKP_"+n.replace(" ", "_")+".jpg"); bpy.ops.render.render(write_still=True); print("DONE", n, flush=True)
+    sys.exit()
 if a.save: setview("02_front_left_corner"); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save), compress=True)
 if a.views != "none":
     for n in VIEWS:

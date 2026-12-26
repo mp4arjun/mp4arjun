@@ -1,0 +1,8 @@
+# H-shaped contemporary house
+
+Ground floor 1500 sq.ft, first floor 1000 sq.ft.
+
+- `h-shape-house.dwg / .dxf / .pdf`: plans and elevations (`build_plan.py`, then `dxf2dwg`)
+- `sketchup/H_Shape_House.skp`: full SketchUp model with interior, steel pergolas, tags and scenes (`build_skp.py out.skp dump.pkl`)
+- `exterior/scene.py OUTDIR --dump dump.pkl --views 01,02`: Blender renders of the same model
+- `exterior/renders/`, `interior-renders/`: images. `00_kerala_street_*` is an AI re-render of view 16.
