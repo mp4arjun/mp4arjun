@@ -440,7 +440,7 @@ TREES = [tree("Tree A", 7.5, LEAF, 14, .17), tree("Tree B", 6.5, LEAF2, 14, .16)
 PALMS = [palm("Coconut palm A", 9.5, 1.3), palm("Coconut palm B", 7.8, -.9)]; ARECA = palm("Areca", 2.0, .1, 13, 1.25, .035)
 BUSH = shrub("Shrub", .42, 1300, LEAF2, .075); BUSH2 = shrub("Bougainvillea shrub", .5, 1500, LEAF, .07, BLOOM); CL = clump("Heliconia clump", 26, 1.0, .05, LEAF); CL2 = clump("Spider lily", 40, .5, .018, GRASS)
 # inside plot
-put(SMALL, 8.5, 11.2, 0, .85)
+put(SMALL, 7.95, 11.2, 0, .72)
 for x, y, m_, s_ in [(4.75, .3, CL, .9), (5.5, .75, BUSH, .8), (5.1, 1.0, CL2, 1), (8.4, .8, BUSH, .8), (9.0, .35, CL, .9), (8.2, .25, CL2, 1), (6.95, 10.6, CL2, 1), (7.1, 11.1, CL2, .8), (6.9, 12.2, BUSH, .7), (7.6, 12.3, CL, .8), (8.8, 10.6, CL2, .9)]: put(m_, x, y, 0, s_)
 put(ARECA, 5.4, .35, 0, .8)
 for i in range(11): put(BUSH if i % 3 else BUSH2, -2.9+i*1.15, Y0+.55+R(-.05, .05), 0, R(.85, 1.1))

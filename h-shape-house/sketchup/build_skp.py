@@ -362,7 +362,7 @@ def court(g):
     for i in range(10): g.box(4.7, 8.72+i*.118, .30, 9.1, 8.72+i*.118+.108, .36, 'Teak')
     g.box(4.75, 8.75, 0, 9.05, 9.85, .2995, BS); k = B(4.6, 10.15, 6.6, 11.25); g.prism(k.difference(B(4.7, 10.25, 6.5, 11.15)), -.03, .25, 'Granite'); g.box(4.7005, 10.2505, -.03, 6.4995, 11.1495, .17, 'Water')
     for i in range(3): g.cyl(7.3, 10.35+i*.62, -.0, .045, .25, 'Granite', 20)
-put('Courtyard|deck and lily pond', CY, 0, 0, 0, court); put('Courtyard|tree', PL, 8.5, 11.4, 0, F.tree, 3.0)
+put('Courtyard|deck and lily pond', CY, 0, 0, 0, court); put('Courtyard|tree', PL, 7.95, 11.2, 0, F.tree, 3.0)
 for i, (x, y) in enumerate(((5.0, 11.8), (7.0, 11.9), (9.0, 10.5), (4.85, .35), (5.5, .9), (8.4, .7), (9.0, .35))): put('Court shrub', PL, x, y, i*50, F.shrub, 2, .55)
 # ================= EXTERIOR SHELL, ROOFS, SITE =================
 GF = unary_union([B(0, 0, 4.4, 12.6), B(9.4, 0, 13.8, 12.6), B(4.4, 3, 9.4, 8.7)]); FF = unary_union([B(0, 0, 4.4, 10.56), B(4.4, 3, 9.4, 6.925), B(9.4, 0, 13.8, 6.05), B(9.4, 6.05, 9.6, 6.925)])
@@ -458,6 +458,14 @@ for d, nm, full, x, y, z, r, t in todo:
             if t2[:2] == t[:2] and not any(s in full+f2 for s in ('slat', 'panelling', 'splash', 'upper', 'hood')) and p.intersection(q).area > .05 and {full, f2} != {'Kitchen - stool', 'Kitchen - island'} and 'TV' not in full: print('OVERLAP', full, '/', f2, round(p.intersection(q).area, 2)); bad += 1
         its.append((p, full, t))
 print('clashes', bad)
+# plants must not poke into the house
+for d, nm, full, x, y, z, r, t in todo:
+    if t in ('Trees + plants', 'Outdoor furniture', 'Courtyards', 'Steelwork + pergolas') and z < 3:
+        hit = 0
+        for m, P, *_ in geos[nm].f:
+            q = (m@np.c_[P, np.ones(len(P))].T).T[:, :3]; a = math.radians(r); X = x+q[:, 0]*math.cos(a)-q[:, 1]*math.sin(a); Y = y+q[:, 0]*math.sin(a)+q[:, 1]*math.cos(a)
+            hit = max([hit]+[min(px, 4.38-px, py, 12.6-py) if px < 4.4 else min(px-9.42, 13.8-px, py, 12.6-py) for px, py, pz in zip(X, Y, q[:, 2]+z) if .5 < pz < 3.5])
+        if hit > .15: print('POKES INTO HOUSE', full, round(hit, 2))
 # ---------- place, scenes, write
 for d, nm, full, x, y, z, r, t in todo: b.add_instance(d, name=full, translation=(x*IN, y*IN, z*IN), rotation=((0, 0, 1), math.radians(r)) if r else None, layer=L[t])
 FFT = [n for n in names if n.startswith('FF')]; RF_ = ['Roof + parapets']; UP = FFT+RF_+['Exterior finishes', 'Steelwork + pergolas', 'Outdoor furniture']; LBL = ['Room names']; CEG = ['GF Ceiling + lights']; CEF = ['FF Ceiling + lights']
