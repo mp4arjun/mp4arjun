@@ -50,10 +50,10 @@ def chain(vals, at, off, horiz=True):
 
 SCHED = {}
 class Floor:
-    def __init__(s): s.walls, s.open = [], []
+    def __init__(s): s.walls, s.open, s.items = [], [], []
     def wall(s, *r): s.walls.append(box(*r))
     def gap(s, *r):
-        s.open.append(box(*r))
+        s.open.append(box(*r)); s.items.append(["gap", *r])
         rect(*r, "BEAM-ABOVE", linetype="DASHED")
     def tag(s, t, x0, y0, x1, y1, out):
         SCHED[t] = SCHED.get(t, 0) + 1
@@ -62,6 +62,7 @@ class Floor:
         if v: text(t, (x1 + 140) if out > 0 else (x0 - 140), cy, 110, rot=90)
         else: text(t, cx, (y1 + 130) if out > 0 else (y0 - 130), 110)
     def win(s, t, x0, y0, x1, y1, out):
+        s.items.append([t, x0, y0, x1, y1])
         s.open.append(box(x0, y0, x1, y1)); rect(x0, y0, x1, y1, "WINDOW")
         if (y1 - y0) > (x1 - x0):
             for k in (.4, .6): line(x0 + (x1-x0)*k, y0, x0 + (x1-x0)*k, y1, "WINDOW")
@@ -69,6 +70,7 @@ class Floor:
             for k in (.4, .6): line(x0, y0 + (y1-y0)*k, x1, y0 + (y1-y0)*k, "WINDOW")
         s.tag(t, x0, y0, x1, y1, out)
     def slide(s, t, x0, y0, x1, y1, out):
+        s.items.append([t, x0, y0, x1, y1])
         s.open.append(box(x0, y0, x1, y1)); rect(x0, y0, x1, y1, "BEAM-ABOVE")
         if (y1 - y0) > (x1 - x0):
             c, h = (y0+y1)/2, (x0+x1)/2
@@ -78,6 +80,7 @@ class Floor:
             rect(x0, h-50, c+50, h, "WINDOW"); rect(c-50, h, x1, h+50, "WINDOW")
         s.tag(t, x0, y0, x1, y1, out)
     def door(s, t, x0, y0, x1, y1, hinge, swing):
+        s.items.append([t, x0, y0, x1, y1])
         s.open.append(box(x0, y0, x1, y1)); rect(x0, y0, x1, y1, "BEAM-ABOVE")
         SCHED[t] = SCHED.get(t, 0) + 1
         if swing in "ud":
@@ -182,7 +185,7 @@ room("LIVING", 2500, 3150, 4000, 4300)
 rect(5900, 6600, 7700, 7500, "FURNITURE")
 for x in (6050, 6600, 7150): rect(x, 6150, x+420, 6550, "FURNITURE"); rect(x, 7550, x+420, 7950, "FURNITURE")
 rect(8950, 6000, 9390, 7200, "FURNITURE"); text("POOJA", 9170, 6600, 120, rot=90)
-line(4400, 6760, 9400, 6760, "BEAM-ABOVE", linetype="DASHED"); line(4400, 6960, 9400, 6960, "BEAM-ABOVE", linetype="DASHED")
+line(4400, 6725, 9400, 6725, "BEAM-ABOVE", linetype="DASHED"); line(4400, 6925, 9400, 6925, "BEAM-ABOVE", linetype="DASHED")
 text("BEAM ABOVE", 5100, 7100, 100)
 room("FOYER / DINING", 7000, 5450, 5000, 5300)
 # kitchen
@@ -239,10 +242,11 @@ north(1500, -4000); text("NORTH / ROAD SIDE ASSUMED", 1500, -4900, 130)
 # ================= FIRST FLOOR =================
 O[0] = 21000
 F = Floor()
-foot_f = unary_union([box(0, 0, 4400, 10560), box(4400, 3000, 9400, 6960), box(9400, 0, 13800, 6050)])
+foot_f = unary_union([box(0, 0, 4400, 10560), box(4400, 3000, 9400, 6925), box(9400, 0, 13800, 6050), box(9400, 6050, 9600, 6925)])
+F.wall(9400, 6050, 9600, 6925)  # closes the lounge side, on the ground floor wall line
 # family lounge over the foyer
-F.wall(4400, 3000, 9400, 3200); F.wall(4400, 6760, 9400, 6960)
-F.win("W1", 5700, 3000, 8100, 3200, -1); F.slide("SD1", 5000, 6760, 8800, 6960, 1)
+F.wall(4400, 3000, 9400, 3200); F.wall(4400, 6725, 9400, 6925)
+F.win("W1", 5700, 3000, 8100, 3200, -1); F.slide("SD1", 5000, 6725, 8800, 6925, 1)
 # bedroom 4 over bedroom 2, bath 4 over bath 2
 F.wall(9400, 0, 9600, 6050); F.wall(13600, 0, 13800, 6050); F.wall(9400, 0, 13800, 200)
 F.wall(9400, 5850, 13800, 6050); F.wall(9600, 4200, 13600, 4400); F.wall(10900, 4400, 11000, 5850)
@@ -272,17 +276,17 @@ room("HOME THEATRE", 2350, 9350, 4000, 3460, 150)
 rect(6000, 3300, 8000, 4150, "FURNITURE"); rect(6000, 3300, 8000, 3550, "FURNITURE")
 rect(6450, 4500, 7550, 5050, "FURNITURE")
 rect(8850, 4500, 9400, 6300, "FURNITURE"); text("STUDY", 9120, 5400, 120, rot=90); circ(8600, 5400, 200, "FURNITURE")
-room("FAMILY LOUNGE", 6700, 5850, 5000, 3560, 150)
+room("FAMILY LOUNGE", 6700, 5850, 5000, 3525, 150)
 # bedroom 4
 bed(9620, 850, 1500, 1950, "w"); room("BEDROOM 4", 12450, 3200, 4000, 4000)
 wardrobe(9600, 5250, 10900, 5850); text("DRESS", 10250, 4900, 130)
 wc(12250, 5830, "d"); basin(12180, 4610, 480, 400); shower(12650, 4400, 13600, 5850)
 text("BATH 4", 11520, 5480, 130); text("260x145", 11520, 5280, 100)
 # balconies and lower roofs
-rect(4400, 6960, 9400, 8700, "ROOF"); line(4400, 8600, 9400, 8600, "WINDOW")
-room("REAR BALCONY", 6900, 7950, 5000, 1740, 150)
+rect(4400, 6925, 9400, 8700, "ROOF"); line(4400, 8600, 9400, 8600, "WINDOW")
+room("REAR BALCONY", 6900, 7950, 5000, 1775, 150)
 for x in (4800, 9000): plant(x, 8250, 270)
-rect(9400, 6050, 13800, 12600, "ROOF"); rect(9550, 6050, 13650, 12450, "ROOF")
+rect(9400, 6050, 13800, 12600, "ROOF"); rect(9600, 6050, 13650, 12450, "ROOF")
 for r in range(2):
     for c in range(3): rect(9900+c*1200, 7600+r*2300, 11000+c*1200, 9700+r*2300, "WINDOW"); line(9900+c*1200, 8650+r*2300, 11000+c*1200, 8650+r*2300, "WINDOW")
 text("SOLAR PANELS (6 NOS)", 11600, 7250, 140)
@@ -295,7 +299,7 @@ text("FRONT COURT", 6900, 1600, 150); text("OPEN TO SKY", 6900, 1350, 120)
 text("REAR COURTYARD", 6900, 10800, 150); text("OPEN TO SKY", 6900, 10550, 120)
 chain([0, 200, 4500, 4700, 6700, 6900, 10360, 10560], 0, -700, False); dim(0, 0, 0, 10560, -1250)
 chain([0, 200, 4200, 4400], 10560, 13500); chain([4400, 9400, 13800], 12600, 13500); dim(0, 12600, 13800, 12600, 14000)
-chain([0, 200, 4200, 4400, 5850, 6050], 13800, 14500, False); chain([3000, 6960, 8700], 13800, 15050, False)
+chain([0, 200, 4200, 4400, 5850, 6050], 13800, 14500, False); chain([3000, 6925, 8700], 13800, 15050, False)
 title("FIRST FLOOR PLAN", 6900, -6500, "BUILT-UP AREA %.2f sq.m / %.0f sq.ft" % (foot_f.area/1e6, foot_f.area/92903.04))
 
 # ================= FRONT ELEVATION =================
@@ -351,7 +355,7 @@ def table(x, y, ws, rows, head):
 f = lambda a: ("%.2f" % (a/1e6), "%.0f" % (a/92903.04))
 AR = [("DESCRIPTION", "sq.m", "sq.ft"), ("GROUND FLOOR", *f(foot_g.area)), ("FIRST FLOOR", *f(foot_f.area)),
       ("TOTAL HOUSE", *f(foot_g.area+foot_f.area)), ("CAR PORCH (EXTRA)", *f(3600*5000)), ("SIT-OUT (EXTRA)", *f(5000*1700)),
-      ("REAR BALCONY (EXTRA)", *f(5000*1740)), ("BALCONY ABOVE PORCH (EXTRA)", *f(3600*5000)),
+      ("REAR BALCONY (EXTRA)", *f(5000*1775)), ("BALCONY ABOVE PORCH (EXTRA)", *f(3600*5000)),
       ("REAR COURTYARD (OPEN)", *f(5000*3900)), ("FRONT COURT INCL. SIT-OUT (OPEN)", *f(5000*3000))]
 table(0, 0, [4300, 1100, 1100], AR, "AREA STATEMENT")
 SZ = {"D1": ("MAIN DOOR", "120 x 240"), "D2": ("DOOR", "90 x 210"), "D3": ("BATH / STORE DOOR", "75 x 210"),
@@ -378,3 +382,6 @@ doc.header["$DIMSTYLE"] = "PLAN-CM"
 print("GF sqft", foot_g.area/92903.04, "FF sqft", foot_f.area/92903.04, SCHED)
 print("audit errors:", len(doc.audit().errors))
 doc.saveas(sys.argv[1])
+if len(sys.argv) > 2:  # wall / opening geometry for the 3D model
+    import json
+    json.dump({k: {"walls": [w.bounds for w in f_.walls], "items": f_.items} for k, f_ in (("G", G), ("F", F))}, open(sys.argv[2], "w"))
