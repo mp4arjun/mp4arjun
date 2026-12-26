@@ -82,7 +82,10 @@ ALU = M("Black aluminium", (.018, .018, .02), .35, .6).m; STEEL = M("Brushed ste
 def f_glass(name, tint, refl):
     k = M(name, tint, .02); k.m.node_tree.nodes.remove(k.b); t = k.n("ShaderNodeBsdfTransparent"); t.inputs[0].default_value = (*tint, 1)
     g = k.n("ShaderNodeBsdfGlossy"); g.inputs["Roughness"].default_value = .01; fr = k.n("ShaderNodeFresnel"); fr.inputs[0].default_value = refl
-    x = k.n("ShaderNodeMixShader"); k.l(fr.outputs[0], x.inputs[0]); k.l(t.outputs[0], x.inputs[1]); k.l(g.outputs[0], x.inputs[2]); k.l(x.outputs[0], k.nt.nodes["Material Output"].inputs[0]); return k.m
+    x = k.n("ShaderNodeMixShader")
+    ge = k.n("ShaderNodeNewGeometry"); ml = k.n("ShaderNodeMath"); ml.operation = "MULTIPLY_ADD"; ml.inputs[1].default_value = -1; ml.inputs[2].default_value = 1; k.l(ge.outputs["Backfacing"], ml.inputs[0])  # panes are thin boxes: reflect on the outer face only
+    m2 = k.n("ShaderNodeMath"); m2.operation = "MULTIPLY"; k.l(fr.outputs[0], m2.inputs[0]); k.l(ml.outputs[0], m2.inputs[1])
+    k.l(m2.outputs[0], x.inputs[0]); k.l(t.outputs[0], x.inputs[1]); k.l(g.outputs[0], x.inputs[2]); k.l(x.outputs[0], k.nt.nodes["Material Output"].inputs[0]); return k.m
 GLASS = f_glass("Window glass", (.88, .92, .92), 1.6); RAIL = f_glass("Railing glass", (.955, .985, .975), 1.35)
 def tiles(name, col, w, h, mort, rough, var=.85, off=0., bump=.4, dirt=.25):
     k = M(name, col, rough); p = k.pos(); b = k.brick(p, w, h, mort, col, tuple(c*var for c in col), tuple(c*.45 for c in col), off)
@@ -460,10 +463,10 @@ VIEWS = {  # name: eye, target, lens, sun(az, el), level camera, dusk
  "06_rear": ((6.9, 30.0, 6.2), (6.9, 9, 2.9), 28, N_, True, True),
  "07_rear_left_corner": ((-9.5, 25.5, 7.5), (5.5, 8.0, 2.8), 28, (320, 44), False, True),
  "08_rear_right_corner": ((24.5, 25.5, 7.5), (8.5, 8.0, 2.8), 28, N_, False, True),
- "09_aerial": ((-9.5, -19, 19.5), (7.2, 3.2, 1.0), 28, S_, False, True),
+ "09_aerial": ((-9.5, -19, 19.5), (7.2, 3.2, 1.0), 28, (128, 42), False, False),
  "10_entrance": ((5.4, -6.6, 1.75), (7.2, 3, 2.5), 22, S_, True, True),
  "11_rear_courtyard": ((7.0, 14.95, 2.1), (6.85, 8.6, 2.3), 19, (20, 52), True, True),
- "16_front_morning": ((3.6, -21.5, 1.9), (7.0, 0, 3.0), 25, (128, 30), True, False), "13_pergola_terrace": ((10.55, -.35, 5.35), (13.1, -4.6, 4.75), 19, S_, True, True), "14_rear_balcony": ((9.25, 7.35, 5.25), (5.0, 7.95, 4.75), 20, S_, True, True), "15_courtyard_deck": ((9.0, 12.2, 1.75), (5.4, 8.9, 1.75), 19, S_, True, True),
+ "16_front_morning": ((3.6, -21.5, 1.9), (7.0, 0, 3.0), 25, (128, 30), True, False), "13_pergola_terrace": ((10.55, -.35, 5.35), (13.1, -4.6, 4.75), 19, S_, True, True), "14_rear_balcony": ((9.25, 7.35, 5.25), (5.0, 7.95, 4.75), 20, S_, True, True), "15_courtyard_deck": ((9.0, 9.95, 1.95), (4.9, 9.5, 1.55), 18, S_, True, True),
  "20_living": ((3.95, 4.25, 1.95), (1.35, .9, 1.35), 19, (215, 38), True, False), "21_living_tv": ((3.75, .55, 1.95), (1.75, 4.5, 1.6), 19, (215, 38), True, False), "22_dining": ((4.75, 3.45, 2.0), (7.5, 8.4, 1.6), 20, (30, 45), True, False), "23_kitchen": ((4.75, 7.05, 2.0), (1.2, 9.6, 1.55), 20, (285, 35), True, False), "24_suite": ((9.85, 11.75, 1.95), (12.6, 7.6, 1.35), 19, (75, 35), True, False), "25_bedroom2": ((9.95, 3.95, 1.95), (12.8, .6, 1.3), 19, (100, 35), True, False), "26_bath1": ((11.42, 6.2, 2.0), (13.2, 6.95, 1.55), 16, (90, 40), True, False), "27_staircase": ((5.95, 4.85, 1.95), (1.3, 5.9, 2.05), 20, (285, 35), True, False),
  "30_theatre": ((3.85, 7.05, 5.35), (1.6, 10.3, 4.75), 18, (285, 35), True, True), "31_lounge": ((4.65, 6.45, 5.1), (8.0, 3.6, 4.6), 19, (200, 40), True, False), "32_bedroom3": ((3.45, 2.75, 5.1), (.5, .9, 4.5), 18, (215, 38), True, False), "33_bedroom4": ((13.3, 3.75, 5.1), (10.0, 1.0, 4.55), 19, (190, 38), True, False),
  "12_front_evening": ((2.5, -19.0, 2.4), (7.3, 0, 3.3), 26, (250, 0), True, True)}
