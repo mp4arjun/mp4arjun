@@ -1,4 +1,4 @@
-"""H-shaped contemporary house: 1500 sq.ft ground + 500 sq.ft first floor.
+"""H-shaped contemporary house: 1500 sq.ft ground + 1000 sq.ft first floor.
 Units: mm. Usage: python build_plan.py out.dxf"""
 import sys
 import ezdxf
@@ -182,6 +182,8 @@ room("LIVING", 2500, 3150, 4000, 4300)
 rect(5900, 6600, 7700, 7500, "FURNITURE")
 for x in (6050, 6600, 7150): rect(x, 6150, x+420, 6550, "FURNITURE"); rect(x, 7550, x+420, 7950, "FURNITURE")
 rect(8950, 6000, 9390, 7200, "FURNITURE"); text("POOJA", 9170, 6600, 120, rot=90)
+line(4400, 6760, 9400, 6760, "BEAM-ABOVE", linetype="DASHED"); line(4400, 6960, 9400, 6960, "BEAM-ABOVE", linetype="DASHED")
+text("BEAM ABOVE", 5100, 7100, 100)
 room("FOYER / DINING", 7000, 5450, 5000, 5300)
 # kitchen
 poly([(200, 7750), (800, 7750), (800, 9760), (3150, 9760), (3150, 10360), (200, 10360)], "FURNITURE")
@@ -236,7 +238,17 @@ north(1500, -4000); text("NORTH / ROAD SIDE ASSUMED", 1500, -4900, 130)
 
 # ================= FIRST FLOOR =================
 O[0] = 21000
-F = Floor(); foot_f = box(0, 0, 4400, 10560)
+F = Floor()
+foot_f = unary_union([box(0, 0, 4400, 10560), box(4400, 3000, 9400, 6960), box(9400, 0, 13800, 6050)])
+# family lounge over the foyer
+F.wall(4400, 3000, 9400, 3200); F.wall(4400, 6760, 9400, 6960)
+F.win("W1", 5700, 3000, 8100, 3200, -1); F.slide("SD1", 5000, 6760, 8800, 6960, 1)
+# bedroom 4 over bedroom 2, bath 4 over bath 2
+F.wall(9400, 0, 9600, 6050); F.wall(13600, 0, 13800, 6050); F.wall(9400, 0, 13800, 200)
+F.wall(9400, 5850, 13800, 6050); F.wall(9600, 4200, 13600, 4400); F.wall(10900, 4400, 11000, 5850)
+F.slide("SD2", 10900, 0, 13100, 200, -1); F.win("W3", 13600, 1200, 13800, 2700, 1)
+F.win("V", 13600, 4850, 13800, 5450, 1); F.door("D2", 9400, 3250, 9600, 4150, "b", "r")
+F.door("D3", 11100, 4200, 11850, 4400, "l", "u"); F.gap(9750, 4200, 10650, 4400)
 F.wall(0, 0, 200, 10560); F.wall(4200, 0, 4400, 10560); F.wall(0, 0, 4400, 200); F.wall(0, 10360, 4400, 10560)
 F.wall(200, 4500, 4200, 4700); F.wall(200, 6700, 4200, 6900)
 F.wall(200, 2900, 2700, 3000); F.wall(2600, 2900, 2700, 4500)
@@ -244,7 +256,7 @@ F.win("W1", 1000, 0, 3400, 200, -1); F.win("W4", 4200, 700, 4400, 1900, 1)
 F.win("V", 0, 3450, 200, 4050, -1); F.win("W5", 0, 5200, 200, 6200, -1); F.win("W4", 0, 8400, 200, 9600, -1)
 F.door("D3", 2600, 3650, 2700, 4400, "t", "l")
 F.door("D2", 3250, 4500, 4150, 4700, "r", "d"); F.door("D2", 3250, 6700, 4150, 6900, "r", "u")
-F.door("D2", 4200, 5250, 4400, 6150, "t", "r")
+F.gap(4200, 4700, 4400, 6700)
 F.draw(); stair(False); text("LOBBY", 3680, 5600, 120)
 bed(220, 750, 1500, 1950, "w"); wardrobe(3600, 2050, 4200, 3450)
 room("BEDROOM 3", 3050, 1200, 4000, 2700, 150)
@@ -256,20 +268,34 @@ for x in (3300,): circ(x, 8650, 330, "FURNITURE")
 rect(900, 10290, 3500, 10350, "WINDOW"); text("SCREEN 110\"", 2200, 10150, 110)
 room("HOME THEATRE", 2350, 9350, 4000, 3460, 150)
 # lower roofs
-rect(4400, 3000, 9400, 8700, "ROOF"); rect(4550, 3150, 9250, 8550, "ROOF")
-room("OPEN TERRACE", 7000, 6200, 5000, 5700); text("(GREEN ROOF / SEATING)", 7000, 5550, 130)
-for x, y in ((8850, 3550), (8850, 8150), (7900, 8150), (4950, 8150), (4950, 3550)): plant(x, y, 300)
-rect(9400, 0, 13800, 12600, "ROOF"); rect(9550, 150, 13650, 12450, "ROOF")
+# lounge
+rect(6000, 3300, 8000, 4150, "FURNITURE"); rect(6000, 3300, 8000, 3550, "FURNITURE")
+rect(6450, 4500, 7550, 5050, "FURNITURE")
+rect(8850, 4500, 9400, 6300, "FURNITURE"); text("STUDY", 9120, 5400, 120, rot=90); circ(8600, 5400, 200, "FURNITURE")
+room("FAMILY LOUNGE", 6700, 5850, 5000, 3560, 150)
+# bedroom 4
+bed(9620, 850, 1500, 1950, "w"); room("BEDROOM 4", 12450, 3200, 4000, 4000)
+wardrobe(9600, 5250, 10900, 5850); text("DRESS", 10250, 4900, 130)
+wc(12250, 5830, "d"); basin(12180, 4610, 480, 400); shower(12650, 4400, 13600, 5850)
+text("BATH 4", 11520, 5480, 130); text("260x145", 11520, 5280, 100)
+# balconies and lower roofs
+rect(4400, 6960, 9400, 8700, "ROOF"); line(4400, 8600, 9400, 8600, "WINDOW")
+room("REAR BALCONY", 6900, 7950, 5000, 1740, 150)
+for x in (4800, 9000): plant(x, 8250, 270)
+rect(9400, 6050, 13800, 12600, "ROOF"); rect(9550, 6050, 13650, 12450, "ROOF")
 for r in range(2):
     for c in range(3): rect(9900+c*1200, 7600+r*2300, 11000+c*1200, 9700+r*2300, "WINDOW"); line(9900+c*1200, 8650+r*2300, 11000+c*1200, 8650+r*2300, "WINDOW")
 text("SOLAR PANELS (6 NOS)", 11600, 7250, 140)
-text("SUITE WING ROOF", 11600, 3500, 160); text("(RAINWATER HARVESTING)", 11600, 3200, 120)
+text("SUITE WING ROOF", 11600, 6850, 150); text("(RAINWATER HARVESTING)", 11600, 6550, 120)
 rect(0, 10560, 4400, 12600, "ROOF"); text("WORK AREA ROOF", 2200, 11550, 140)
-rect(10200, -5000, 13800, 0, "ROOF"); text("PORCH ROOF", 12000, -2500, 160)
+rect(10200, -5000, 13800, 0, "ROOF"); rect(10300, -4900, 13700, 0, "WINDOW")
+room("BALCONY ABOVE PORCH", 12000, -2300, 3600, 5000, 150)
+for x in (10700, 13300): plant(x, -4500, 300)
 text("FRONT COURT", 6900, 1600, 150); text("OPEN TO SKY", 6900, 1350, 120)
 text("REAR COURTYARD", 6900, 10800, 150); text("OPEN TO SKY", 6900, 10550, 120)
 chain([0, 200, 4500, 4700, 6700, 6900, 10360, 10560], 0, -700, False); dim(0, 0, 0, 10560, -1250)
-chain([0, 200, 4200, 4400], 10560, 13500); dim(4400, 8700, 9400, 8700, 13500)
+chain([0, 200, 4200, 4400], 10560, 13500); chain([4400, 9400, 13800], 12600, 13500); dim(0, 12600, 13800, 12600, 14000)
+chain([0, 200, 4200, 4400, 5850, 6050], 13800, 14500, False); chain([3000, 6960, 8700], 13800, 15050, False)
 title("FIRST FLOOR PLAN", 6900, -6500, "BUILT-UP AREA %.2f sq.m / %.0f sq.ft" % (foot_f.area/1e6, foot_f.area/92903.04))
 
 # ================= FRONT ELEVATION =================
@@ -280,7 +306,8 @@ rect(0, 0, 4400, 450, E); rect(0, 450, 4400, 3600, E)                      # lef
 rect(-150, 3600, 4550, 3800, E); rect(0, 3800, 4400, 6750, E); rect(-150, 6750, 4550, 7200, E)
 rect(-150, 3800, 50, 6750, E); rect(4350, 3800, 4550, 6750, E)              # box frame
 rect(4400, 0, 9400, 450, E); rect(4400, 450, 9400, 3600, E); rect(4400, 3600, 9400, 3750, E)
-rect(9400, 450, 13800, 3600, E); rect(9400, 0, 13800, 450, E); rect(9400, 3600, 13800, 4200, E)
+rect(9400, 450, 13800, 3600, E); rect(9400, 0, 13800, 450, E); rect(9400, 3600, 13800, 6750, E); rect(9250, 6750, 13950, 7200, E)
+rect(4400, 3750, 9400, 6600, E); rect(4550, 6600, 9250, 6900, E)
 def ewin(x0, y0, x1, y1, n):
     rect(x0, y0, x1, y1, "WINDOW")
     for i in range(1, n): line(x0+(x1-x0)*i/n, y0, x0+(x1-x0)*i/n, y1, "WINDOW")
@@ -292,9 +319,11 @@ rect(7320, 1500, 7360, 1900, "DOOR")
 for i in range(3): rect(6000, i*150, 7800, (i+1)*150, E)
 rect(4400, 3000, 9400, 3150, E)                                             # pergola beam
 for x in range(4600, 9400, 400): rect(x, 3150, x+80, 3270, "CLADDING")
-for x in range(4500, 9400, 1220): line(x, 3750, x, 4600, "WINDOW")
-rect(4400, 4600, 9400, 4650, "WINDOW")                                      # terrace glass rail
-rect(10200, 0, 10500, 2850, E); rect(13500, 0, 13800, 2850, E); rect(10100, 2850, 13900, 3150, E)
+ewin(5700, 4500, 8100, 6000, 4)
+rect(10200, 0, 10500, 3300, E); rect(13500, 0, 13800, 3300, E); rect(10100, 3300, 13900, 3600, E)
+ewin(10900, 3600, 13100, 6000, 2)
+for x in range(10200, 13801, 1200): line(x, 3600, x, 4600, "WINDOW")
+rect(10200, 4600, 13800, 4650, "WINDOW")                                    # glass rail above porch
 poly([(11000, 300), (11000, 900), (11250, 1000), (11450, 1500), (12550, 1500), (12750, 1000), (13000, 900), (13000, 300)], "FURNITURE")
 rect(11080, 0, 11330, 300, "FURNITURE"); rect(12670, 0, 12920, 300, "FURNITURE")
 for x in range(3550, 4300, 120): line(x, 3850, x, 6700, "CLADDING")         # timber-look louvers
@@ -305,7 +334,7 @@ line(100, 450, 100, 3600, "CLADDING"); line(850, 450, 850, 3600, "CLADDING")
 for y, s in ((0, "GL +0"), (450, "FFL +45"), (3600, "FF SLAB +360"), (6750, "ROOF SLAB +675"), (7200, "PARAPET +720")):
     line(-1500, y, -400, y, "DIM"); text(s, -1550, y, 150, al=A.MIDDLE_RIGHT)
 text("LATERITE CLADDING", 475, -350, 130); text("WOOD-FINISH LOUVERS", 4700, 7500, 130, al=A.MIDDLE_LEFT); line(3900, 6300, 4650, 7450, "DIM")
-text("GLASS RAILING", 7000, 4800, 130)
+text("GLASS RAILING", 12000, 4350, 130)
 title("FRONT ELEVATION", 6900, -1100, "LEVELS IN cm")
 
 # ================= SCHEDULES =================
@@ -322,6 +351,7 @@ def table(x, y, ws, rows, head):
 f = lambda a: ("%.2f" % (a/1e6), "%.0f" % (a/92903.04))
 AR = [("DESCRIPTION", "sq.m", "sq.ft"), ("GROUND FLOOR", *f(foot_g.area)), ("FIRST FLOOR", *f(foot_f.area)),
       ("TOTAL HOUSE", *f(foot_g.area+foot_f.area)), ("CAR PORCH (EXTRA)", *f(3600*5000)), ("SIT-OUT (EXTRA)", *f(5000*1700)),
+      ("REAR BALCONY (EXTRA)", *f(5000*1740)), ("BALCONY ABOVE PORCH (EXTRA)", *f(3600*5000)),
       ("REAR COURTYARD (OPEN)", *f(5000*3900)), ("FRONT COURT INCL. SIT-OUT (OPEN)", *f(5000*3000))]
 table(0, 0, [4300, 1100, 1100], AR, "AREA STATEMENT")
 SZ = {"D1": ("MAIN DOOR", "120 x 240"), "D2": ("DOOR", "90 x 210"), "D3": ("BATH / STORE DOOR", "75 x 210"),
@@ -332,9 +362,10 @@ assert set(SZ) == set(SCHED), set(SZ) ^ set(SCHED)
 table(7200, 0, [700, 2900, 1600, 800], [("TAG", "TYPE", "SIZE cm", "NOS")] + [(k, *SZ[k], SCHED[k]) for k in SZ], "DOOR / WINDOW SCHEDULE")
 for i, s in enumerate(["GENERAL NOTES", "1. DRAWN 1:1 IN mm. DIMENSIONS SHOWN IN cm.",
     "2. OUTER / MAIN WALLS 20 cm, PARTITIONS 10 cm (UNPLASTERED).", "3. FLOOR HEIGHT 315 cm. STAIR: 18 RISERS 17.5 cm, TREAD 25 cm.",
-    "4. ALL FIRST FLOOR OUTER WALLS SIT ON GROUND FLOOR WALLS,", "    EXCEPT BATH 3 PARTITIONS (LIGHT BLOCK ON SLAB).",
+    "4. LOUNGE REAR WALL RESTS ON A 5 m SPAN BEAM OVER THE DINING.",
+    "    OTHER FIRST FLOOR OUTER WALLS SIT ON GROUND FLOOR WALL LINES.",
     "5. PRELIMINARY DESIGN - NOT FOR CONSTRUCTION. STRUCTURE,", "    SETBACKS AND PERMIT TO BE CHECKED BY A LICENSED ENGINEER."]):
-    text(s, 0, -4000-i*330, 220 if i == 0 else 140, al=A.MIDDLE_LEFT)
+    text(s, 0, -4900-i*330, 220 if i == 0 else 140, al=A.MIDDLE_LEFT)
 
 # LibreDWG cannot read rotated MTEXT: use plain TEXT inside the dimension blocks
 for b in doc.blocks:
