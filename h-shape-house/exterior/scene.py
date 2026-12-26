@@ -93,8 +93,13 @@ PAVER = tiles("Interlock paver", (.34, .32, .295), .6, .3, .008, .82, .72, .5); 
 def f_noise(name, c1, c2, sc_, rough, bs, bd):
     k = M(name, tuple((x+y)/2 for x, y in zip(c1, c2)), rough); p = k.pos(); n = k.noise(p, sc_, 8, .7); m_ = k.noise(p, .35, 4)
     k.bump(k.noise(p, sc_*4, 6, .8), bs, bd); return k.base(k.mix(.5, k.ramp(n, [(.3, c1), (.7, c2)]), k.ramp(m_, [(.3, c1), (.7, c2)])))
-SOIL = f_noise("Soil and turf", (.05, .075, .02), (.12, .155, .042), 3, .95, .6, .03); ROAD = f_noise("Asphalt", (.045, .045, .047), (.085, .083, .08), 30, .88, .5, .006)
-CONC = f_noise("Roof screed", (.40, .385, .36), (.55, .53, .50), 4, .85, .2, .004); PEBBLE = f_noise("Pebbles", (.25, .23, .2), (.75, .72, .66), 26, .7, 1, .03)
+SOIL = f_noise("Soil and turf", (.075, .13, .03), (.17, .25, .06), 3, .95, .6, .03); ROAD = f_noise("Asphalt", (.045, .045, .047), (.085, .083, .08), 30, .88, .5, .006)
+CONC = f_noise("Roof screed", (.40, .385, .36), (.55, .53, .50), 4, .85, .2, .004)
+def f_slab():
+    k = M("Textured square stone", (.40, .37, .33), .78); p = k.pos(); g = k.n("ShaderNodeNewGeometry"); n = k.noise(p, 9, 9, .72); v = k.noise(p, 60, 5, .8)
+    c = k.mix(.55, k.ramp(n, [(.28, (.20, .185, .165)), (.5, (.42, .39, .345)), (.74, (.60, .56, .50))]), k.ramp(g.outputs["Random Per Island"], [(0, (.30, .28, .25)), (1, (.55, .51, .46))]))
+    k.bump(k.mix(.4, k.ramp(n, [(.2, (0, 0, 0)), (.8, (1, 1, 1))]), v), .55, .014); return k.base(c)
+SLAB = f_slab(); PEBBLE = f_noise("Pebbles", (.25, .23, .2), (.75, .72, .66), 26, .7, 1, .03)
 LINE = M("Road paint", (.7, .7, .68), .7).m; CURT = M("Curtain linen", (.72, .67, .58), .9).m; FAB = M("Fabric", (.35, .33, .30), .9).m; BARK = f_noise("Bark", (.10, .072, .05), (.24, .19, .14), 14, .95, 1, .02)
 def f_solar():
     k = M("Solar cells", (.012, .02, .055), .12); b = k.brick(k.pos(), .16, .16, .004, (.012, .02, .055), (.010, .017, .045), (.35, .37, .4), 0); return k.base(b.outputs["Color"])
@@ -108,7 +113,7 @@ def leaf(name, c1, c2):
     m2 = k.n("ShaderNodeMath", operation="MULTIPLY"); k.l(oi.outputs["Random"], m2.inputs[0]); m2.inputs[1].default_value = .3; k.l(m2.outputs[0], ad.inputs[2])
     c = k.ramp(ad.outputs[0], [(0, c1), (1, c2)]); k.base(c); t = k.n("ShaderNodeBsdfTranslucent"); k.l(k.mix(1., c, (1.5, 1.7, .6), "MULTIPLY"), t.inputs[0])
     x = k.n("ShaderNodeMixShader"); x.inputs[0].default_value = .35; k.l(k.b.outputs[0], x.inputs[1]); k.l(t.outputs[0], x.inputs[2]); k.l(x.outputs[0], k.nt.nodes["Material Output"].inputs[0]); return k.m
-LEAF = leaf("Leaves", (.030, .075, .012), (.10, .18, .030)); LEAF2 = leaf("Leaves dark", (.018, .055, .014), (.055, .125, .028)); PALM = leaf("Palm leaflets", (.045, .095, .014), (.15, .20, .035)); GRASS = leaf("Grass blades", (.07, .135, .02), (.17, .25, .045))
+LEAF = leaf("Leaves", (.030, .075, .012), (.10, .18, .030)); LEAF2 = leaf("Leaves dark", (.018, .055, .014), (.055, .125, .028)); PALM = leaf("Palm leaflets", (.045, .095, .014), (.15, .20, .035)); GRASS = leaf("Grass blades", (.12, .24, .035), (.27, .42, .075))
 BLOOM = M("Bougainvillea", (.62, .035, .22), .6).m
 def emit(name, col, st):
     k = M(name, col); k.b.inputs["Emission Color"].default_value = (*col, 1); k.b.inputs["Emission Strength"].default_value = st; return k.m
@@ -258,8 +263,25 @@ def ball(name, x, y, z, r, mat, col=HOUSE):
     for c in o.users_collection: c.objects.unlink(o)
     col.objects.link(o); o.data.materials.append(mat); [setattr(p, "use_smooth", True) for p in o.data.polygons]
 for x in (6.3, 6.8, 7.3): ball("Pendant", x, 6.15, 2.2, .1, LAMP); B("Pendant cord", x-.004, 6.146, 2.3, x+.004, 6.154, 3.45, ALU)
-lampbox = [(x-.05, 2.90, 2.2, x+.05, 3.0, 2.5) for x in (6.1, 7.7)] + [(10.8, -3, 3.285, 11, -2.8, 3.3), (13, -3, 3.285, 13.2, -2.8, 3.3), (4.42, 9.2, 2.2, 4.5, 9.0+.12, 2.5)]
-boxes("Wall lamps", lampbox, LAMP)
+lampbox = [(10.8, -3, 3.285, 11, -2.8, 3.3), (13, -3, 3.285, 13.2, -2.8, 3.3)]
+# square up/down wall sconces: x, y, z, outward normal
+SCONCES = [(.45, -.04, 2.35, 0, -1), (3.9, 0, 2.35, 0, -1), (6.1, 2.985, 2.3, 0, -1), (7.7, 2.985, 2.3, 0, -1), (9.8, 0, 2.3, 0, -1), (11.3, 0, 2.2, 0, -1), (12.8, 0, 2.2, 0, -1),
+ (10.35, -5, 2.1, 0, -1), (13.65, -5, 2.1, 0, -1), (.5, 0, 5.3, 0, -1), (10.4, 0, 5.4, 0, -1), (5.1, 2.985, 5.3, 0, -1), (8.7, 2.985, 5.3, 0, -1),
+ (9.675, -9.8, 1.2, 0, -1), (14.325, -9.8, 1.2, 0, -1), (-1.8, -9.65, .45, 0, -1), (1.4, -9.65, .45, 0, -1), (4.6, -9.65, .45, 0, -1), (7.6, -9.65, .45, 0, -1),
+ (-.04, .5, 2.35, -1, 0), (0, 4.0, 2.35, -1, 0), (-.04, 4.85, 2.35, -1, 0), (-.04, 6.55, 2.35, -1, 0), (-.04, 4.85, 5.3, -1, 0), (-.04, 6.55, 5.3, -1, 0), (0, 7.5, 2.35, -1, 0), (0, 10.5, 2.35, -1, 0), (0, 2.2, 5.3, -1, 0), (0, 7.6, 5.3, -1, 0),
+ (13.8, .7, 2.35, 1, 0), (13.8, 3.3, 2.35, 1, 0), (13.84, 4.55, 2.35, 1, 0), (13.84, 7.2, 2.35, 1, 0), (13.8, 9.0, 2.35, 1, 0), (13.8, 12.1, 2.35, 1, 0), (13.8, .7, 5.3, 1, 0), (13.8, 3.3, 5.3, 1, 0),
+ (9.95, 12.64, 2.35, 0, 1), (13.1, 12.6, 2.35, 0, 1), (1.3, 12.6, 2.35, 0, 1), (4.7, 8.7, 2.3, 0, 1), (9.1, 8.7, 2.3, 0, 1), (4.7, 6.925, 5.5, 0, 1), (9.1, 6.925, 5.5, 0, 1), (2.2, 10.56, 5.4, 0, 1), (11.7, 6.05, 5.4, 0, 1)]
+bod, tip = [], []
+for x, y, z, nx, ny in SCONCES:
+    cx, cy = x+nx*.075, y+ny*.075; bod.append((cx-.06, cy-.06, z-.08, cx+.06, cy+.06, z+.08))
+    if nx: bod.append((min(x, cx), y-.05, z-.05, max(x, cx), y+.05, z+.05))
+    else: bod.append((x-.05, min(y, cy), z-.05, x+.05, max(y, cy), z+.05))
+    tip += [(cx-.045, cy-.045, z+.0805, cx+.045, cy+.045, z+.083), (cx-.045, cy-.045, z-.083, cx+.045, cy+.045, z-.0805)]
+    for up in (1, -1):
+        l = bpy.data.lights.new("Sconce 3000K", "SPOT"); l.energy = 52 if z > 1 else 14; l.color = (1, .56, .22); l.spot_size = math.radians(82); l.spot_blend = .45; l.shadow_soft_size = .03
+        q = bpy.data.objects.new("Sconce light", l); q.location = (cx+nx*.02, cy+ny*.02, z+up*.1); q.rotation_euler = (math.pi if up > 0 else 0, 0, 0); sc.collection.objects.link(q)
+boxes("Square wall sconces", bod, ALU)
+boxes("Wall lamps", lampbox + tip, LAMP)
 B("Water tank stand", 1.2, 5.0, 6.77, 3.0, 6.4, 7.0, WHITE)
 bpy.ops.mesh.primitive_cylinder_add(radius=.55, depth=1.1, location=(2.1, 5.7, 7.55), vertices=48); o = bpy.context.object; o.name = "Water tank"
 for c in o.users_collection: c.objects.unlink(o)
@@ -272,7 +294,14 @@ front = unary_union([drive, sbox(5.2, Y0+.0, 9.9, -4.2).intersection(sbox(9.9, Y
 rc = sbox(4.4, 8.7, 9.4, 12.6); walk = FG_.buffer(.75, join_style=2).difference(unary_union([FG_, rc, sbox(4.4, -2, 9.4, 3), sbox(8.6, -2, 15, 0)]))
 hard = unary_union([FG_, drive, path, walk, sbox(4.4, 1.3, 9.4, 3), sbox(6, .4, 7.8, 1.3), sbox(4.7, 8.7, 9.1, 9.9), sbox(4.6, 10.15, 6.6, 11.25)])
 B("Terrain", -90, -90, -.3, 110, 110, -.03, SOIL, SITE); extrude("Garden soil", plot.difference(hard), -.03, 0, SOIL, SITE)
-extrude("Driveway pavers", drive, -.03, .03, PAVER, SITE); extrude("Side walk pavers", walk, -.03, .04, PAVER, SITE); extrude("Entrance path", path, -.03, .05, STONE, SITE)
+extrude("Side walk pavers", walk, -.03, .04, PAVER, SITE); B("Paver bed", 9.9, -11.2, -.029, 14.1, 0, 0, SOIL, SITE); extrude("Path bed", path, -.03, 0, SOIL, SITE)
+PADS, CELLS = [], []
+def grid(x0, y0, x1, y1, nx, ny, g=.13):
+    dx, dy = (x1-x0)/nx, (y1-y0)/ny; CELLS.append((x0, y0, x1, y1))
+    for i in range(nx):
+        for j in range(ny): PADS.append((x0+i*dx+g/2, y0+j*dy+g/2, -.03, x0+(i+1)*dx-g/2, y0+(j+1)*dy-g/2, .05+random.uniform(-.003, .003)))
+grid(9.9, -11.2, 14.1, 0, 4, 11); grid(6, -1.5, 7.8, .4, 2, 2); grid(7.8, -1.5, 9.9, -.3, 2, 1)
+po = boxes("Square stone pavers", PADS, SLAB, SITE); bv = po.modifiers.new("Bevel", "BEVEL"); bv.width = .012; bv.segments = 2
 B("Sit-out", 4.4, 1.3, 0, 9.4, 3, .45, GRANITE, SITE); boxes("Entrance steps", [(6, .4+.3*i, 0, 7.8, 1.3, .15*(i+1)-(.001 if i == 2 else 0)) for i in range(3)], GRANITE, SITE)
 boxes("Courtyard deck", [(4.7, 8.72+i*.118, .30, 9.1, 8.72+i*.118+.108, .36) for i in range(10)], DECK, SITE); B("Deck base", 4.75, 8.75, 0, 9.05, 9.85, .30, ALU, SITE)
 extrude("Pond kerb", sbox(4.6, 10.15, 6.6, 11.25).difference(sbox(4.7, 10.25, 6.5, 11.15)), -.03, .25, GRANITE, SITE); B("Pond water", 4.7, 10.25, -.03, 6.5, 11.15, .17, WATER, SITE)
@@ -286,7 +315,7 @@ cw[3:5] = [(X0-.15, Y0-.15, 0, 9.5, Y0, .85)]
 boxes("Compound wall", cw, WHITE, SITE); boxes("Compound coping", [(x0-.04, y0-.04, z1, x1+.04, y1+.04, z1+.06) for x0, y0, z0, x1, y1, z1 in cw], GREY, SITE)
 boxes("Gate pillars", [(9.45, Y0-.3, 0, 9.9, Y0+.15, 1.7), (14.1, Y0-.3, 0, 14.55, Y0+.15, 1.7)], LATERITE, SITE); boxes("Pillar caps", [(9.4, Y0-.35, 1.7, 9.95, Y0+.2, 1.76), (14.05, Y0-.35, 1.7, 14.6, Y0+.2, 1.76)], GREY, SITE)
 boxes("Sliding gate (open)", [(14.6, Y0+.12, .1, 17.2, Y0+.16, .16), (14.6, Y0+.12, 1.4, 17.2, Y0+.16, 1.46)] + [(14.6+i*.1, Y0+.12, .16, 14.64+i*.1, Y0+.16, 1.4) for i in range(27)], ALU, SITE)
-B("Road", -90, -17.5, -.03, 110, -11.2, -.01, ROAD, SITE); boxes("Road lines", [(-90, -11.55, -.01, 110, -11.45, -.006), (-90, -17.25, -.01, 110, -17.15, -.006)], LINE, SITE); B("Verge paving", 9.9, -11.2, -.03, 14.1, Y0, .0, PAVER, SITE)
+B("Road", -90, -17.5, -.03, 110, -11.2, -.01, ROAD, SITE); boxes("Road lines", [(-90, -11.55, -.01, 110, -11.45, -.006), (-90, -17.25, -.01, 110, -17.15, -.006)], LINE, SITE)
 
 # ---------------- vegetation ----------------
 class Mb:
@@ -351,6 +380,24 @@ def clump(name, n, h, w, mat):
     return b.done(name, [BARK, mat])
 def put(me, x, y, z=0, s=1, rot=None, col=PLANTS, flat=1):
     o = bpy.data.objects.new(me.name, me); o.location = (x, y, z); o.rotation_euler[2] = R(0, 6.28) if rot is None else rot; o.scale = (s, s, s*flat); col.objects.link(o); return o
+def banana(name, H, n=11):
+    b = Mb()
+    for st, (ox, oy, hs) in enumerate(((0, 0, 1), (.42, .2, .72), (-.25, .4, .5))):
+        o0 = Vector((ox, oy, 0)); h = H*hs; b.tube([o0+Vector((.03*i*hs, 0, h*.55*i/6)) for i in range(7)], [.13*hs*(1-.09*i) for i in range(7)], 0, 10); top = o0+Vector((.18*hs, 0, h*.55))
+        for i in range(n if st == 0 else 7):
+            az = i*2.4+st; el = math.radians(82-62*i/n); d = Vector((math.cos(az)*math.cos(el), math.sin(az)*math.cos(el), math.sin(el))); L = h*.62*R(.85, 1.1); p = top.copy(); S_ = 22; ps, ds = [p.copy()], [d.copy()]
+            for q in range(S_): d = (d+Vector((0, 0, -.028-.0035*q))).normalized(); p = p+d*L/S_; ps.append(p.copy()); ds.append(d.copy())
+            b.tube(ps[::3], [.026*hs*(1-.8*j/7) for j in range(len(ps[::3]))], 2, 5)
+            for g in (1, -1):
+                tear = 0
+                for q in range(4, S_):
+                    w = .30*hs*H/3.6*math.sin(math.pi*min(1, (q-3)/(S_-2.5)))**.45
+                    if random.random() < .22: tear = R(-.35, .05)
+                    sd = ds[q].cross(Vector((0, 0, 1))).normalized()*g; ou = (sd+Vector((0, 0, .25+tear))).normalized(); k = len(b.v); w2 = .30*hs*H/3.6*math.sin(math.pi*min(1, (q-2)/(S_-2.5)))**.45 if q < S_-1 else .01
+                    b.v += [ps[q], ps[q+1]+ds[q]*.004, ps[q+1]+ou*w2*.55+ds[q]*.03, ps[q+1]+ou*w2+ds[q]*.06-Vector((0, 0, w2*.18)), ps[q]+ou*w+ds[q]*.05-Vector((0, 0, w*.18)), ps[q]+ou*w*.55+ds[q]*.03]; b.f += [(k, k+1, k+2, k+5), (k+5, k+2, k+3, k+4)]; b.m += [1, 1]
+    return b.done(name, [STEM, BANANA, STEM])
+STEM = f_noise("Banana stem", (.10, .12, .03), (.26, .27, .09), 9, .7, .4, .01); BANANA = leaf("Banana leaf", (.055, .13, .014), (.15, .26, .04))
+BAN = [banana("Banana A", 3.9), banana("Banana B", 3.2, 9)]
 TREES = [tree("Tree A", 7.5, LEAF, 14, .17), tree("Tree B", 6.5, LEAF2, 14, .16)]; SMALL = tree("Courtyard tree", 3.9, LEAF, 9, .11)
 PALMS = [palm("Coconut palm A", 9.5, 1.3), palm("Coconut palm B", 7.8, -.9)]; ARECA = palm("Areca", 2.0, .1, 13, 1.25, .035)
 BUSH = shrub("Shrub", .42, 1300, LEAF2, .075); BUSH2 = shrub("Bougainvillea shrub", .5, 1500, LEAF, .07, BLOOM); CL = clump("Heliconia clump", 26, 1.0, .05, LEAF); CL2 = clump("Spider lily", 40, .5, .018, GRASS)
@@ -382,19 +429,25 @@ VIEWS = {  # name: eye, target, lens, sun(az, el), level camera, dusk
  "10_entrance": ((5.4, -6.6, 1.75), (7.2, 3, 2.5), 22, S_, True, False),
  "11_rear_courtyard": ((5.0, 15.6, 2.7), (7.0, 8.6, 2.6), 21, (20, 52), True, False),
  "12_front_evening": ((2.5, -19.0, 2.4), (7.3, 0, 3.3), 26, (250, 0), True, True)}
-def blocks(x, y):
+def blocks(x, y, view):
     p = Vector((x, y)); out = False
-    for e, t, *_ in VIEWS.values():
+    for e, t, *_ in (VIEWS[view],):
         e, t = Vector(e[:2]), Vector(t[:2]); d = (t-e); L = d.length; d /= L; u = (p-e).dot(d); lat = abs((p-e).dot(Vector((-d.y, d.x))))
         out |= -3 < u < L and lat < 4.5+max(0, u)*.62
     return out
 def far(m_, x, y, s_, z=0):
-    if not blocks(x, y): BG.append(put(m_, x, y, z, s_))
+    BG.append(put(m_, x, y, z, s_))
 for i in range(120):
     x, y = R(-60, 75), R(-60, 75)
     if -22 < x < 36 and -34 < y < 34: continue
     far(random.choice(TREES+PALMS), x, y, R(.9, 1.45))
 for x, y, k, s_ in [(-7, 24, 0, 1.1), (-1, 27, 3, 1.2), (4, 25, 1, 1.15), (9, 28, 2, 1.25), (15, 25, 0, 1.15), (21, 26, 3, 1.2), (26, 20, 1, 1.1), (-13, 20, 2, 1.2), (-19, 26, 1, 1.2), (31, 28, 2, 1.2), (12, 33, 1, 1.3), (-17, 10, 0, 1), (-20, 3, 3, 1.15), (-19, -4, 1, 1), (32, 10, 1, 1.1), (34, 2, 2, 1.2), (33, -5, 0, 1.0), (-8, 32, 0, 1.3), (22, 34, 0, 1.3), (-12, -24, 1, 1), (28, -25, 0, 1), (2, -30, 0, 1.1), (16, -31, 3, 1.1)]: far((TREES+PALMS)[k], x, y, s_)
+BIGARECA = palm("Areca tall", 4.2, .25, 14, 1.7, .05)
+def belt(x0, y0, x1, y1, n):
+    for _ in range(n):
+        x, y = R(x0, x1), R(y0, y1); m_, lo, hi = random.choice([(BAN[0], .9, 1.25), (BAN[1], .9, 1.3), (BAN[0], .9, 1.2), (TREES[0], .75, 1.1), (TREES[1], .8, 1.15), (PALMS[0], .95, 1.3), (PALMS[1], .95, 1.25), (BIGARECA, .8, 1.2), (BUSH, 2.2, 4), (BUSH, 2.2, 4), (CL, 1.6, 2.6)]); far(m_, x, y, R(lo, hi))
+belt(-9, 17.6, 23, 24, 75); belt(-16, 24, 30, 34, 70); belt(-12, -8, -5.2, 17.5, 50); belt(19.2, -8, 26, 17.5, 50); belt(-24, -8, -12, 24, 45); belt(26, -8, 38, 24, 45); belt(-24, -32, 38, -20, 60)
+for x, y, k, s_ in [(-2.3, 14.3, 0, .8), (15.9, 14.2, 1, .9), (16.1, 2.6, 0, .7), (-2.3, 9.5, 1, .75), (16.0, -3.4, 1, .85)]: far(BAN[k], x, y, s_)
 for i in range(130):
     x, y = R(-45, 60), R(-45, 60)
     if (-15 < x < 30 and -27 < y < 24) or -19 < y < -10: continue
@@ -416,6 +469,11 @@ for i in np.arange(X0+.5, X1+.5, 1):
             for u in np.arange(i-.375, i+.5, .25):
                 for w in np.arange(j-.375, j+.5, .25):
                     if lawn.contains(sbox(u-.115, w-.115, u+.115, w+.115)): put(GS, u, w, 0, 1, random.randrange(4)*math.pi/2)
+GJ = patch("Lawn patch joint", 75, .075, .125); solid = unary_union([sbox(p_[0], p_[1], p_[3], p_[4]) for p_ in PADS])
+for x0, y0, x1, y1 in CELLS:
+    for u in np.arange(x0+.06, x1, .12):
+        for q in np.arange(y0+.06, y1, .12):
+            if solid.intersection(sbox(u-.05, q-.05, u+.05, q+.05)).area < .0035: put(GJ, u, q, 0, 1, random.randrange(4)*math.pi/2)
 for i in np.arange(-16, 32, 1.):
     for j in list(np.arange(-10.6, -9.6, 1.)) + list(np.arange(-22, -17.9, 1.)):
         if not (9 < i < 15 and j > -12): put(RG, i, j, -.03, 1.05, random.randrange(4)*math.pi/2)
@@ -436,12 +494,12 @@ def nm(op, x, y):
 zz = nm("ADD", nm("MAXIMUM", sep.outputs[2], 0), .16); cb = nt.nodes.new("ShaderNodeCombineXYZ"); nt.links.new(nm("DIVIDE", sep.outputs[0], zz), cb.inputs[0]); nt.links.new(nm("DIVIDE", sep.outputs[1], zz), cb.inputs[1])
 no = nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = .75; no.inputs["Detail"].default_value = 9; no.inputs["Roughness"].default_value = .58; no.inputs["Distortion"].default_value = .25; nt.links.new(cb.outputs[0], no.inputs["Vector"])
 rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].position = .50; rp.color_ramp.elements[1].position = .74; nt.links.new(no.outputs["Fac"], rp.inputs[0])
-mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(nm("MULTIPLY", rp.outputs[0], .8), mx.inputs[0]); nt.links.new(sky.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1); nt.links.new(mx.outputs[2], bg.inputs[0])
+mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(nm("MULTIPLY", rp.outputs[0], nm("MINIMUM", nm("MULTIPLY", nm("MAXIMUM", sep.outputs[2], 0), 4), .8)), mx.inputs[0]); nt.links.new(sky.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1); nt.links.new(mx.outputs[2], bg.inputs[0])
 sun = bpy.data.lights.new("Sun", "SUN"); so = bpy.data.objects.new("Sun", sun); sc.collection.objects.link(so); sun.angle = math.radians(.6)
-def light(az, el, dusk=False):
+def light(az, el, dusk=True):
     d = Vector((math.sin(math.radians(az))*math.cos(math.radians(el)), math.cos(math.radians(az))*math.cos(math.radians(el)), math.sin(math.radians(el))))
     so.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); sky.sun_rotation = math.radians(az); sky.sun_elevation = math.radians(el)
-    if dusk: sun.energy = 0; bg.inputs[1].default_value = .6; mx.inputs[7].default_value = (.42, .33, .36, 1); sky.sun_elevation = math.radians(.3)
+    if dusk: sun.energy = 1.1; sun.color = (1, .55, .28); sun.angle = math.radians(4); so.rotation_euler = Vector((math.sin(math.radians(az)), math.cos(math.radians(az)), .16)).to_track_quat("Z", "Y").to_euler(); bg.inputs[1].default_value = 1.05; mx.inputs[7].default_value = (.42, .33, .36, 1); sky.sun_elevation = math.radians(.3)
     else: sun.energy = 4.2; sun.color = (1, .91, .79); bg.inputs[1].default_value = .13; mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1)
     for o in EVE: o.hide_render = not dusk
     LAMP.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 28 if dusk else 3
@@ -456,9 +514,10 @@ c.max_bounces = 8; c.diffuse_bounces = 3; c.glossy_bounces = 4; c.transparent_ma
 r_.resolution_x, r_.resolution_y, r_.resolution_percentage = 1600, 900, a.scale; r_.use_persistent_data = True; r_.image_settings.file_format = "JPEG"; r_.image_settings.quality = 93
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 def setview(n):
+    for o in BG: o.hide_render = o.hide_viewport = blocks(o.location.x, o.location.y, n)
     e, t, lens, s_, level, dusk = VIEWS[n]; e, t = Vector(e), Vector(t); co.location = e; cam.lens = lens; d = t-e; cam.shift_y = 0
     if level: h = math.hypot(d.x, d.y); cam.shift_y = (d.z/h)*lens/cam.sensor_width; d.z = 0
-    co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); light(*s_, dusk); sc.view_settings.exposure = .9 if dusk else .55
+    co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); dusk = True; light(*s_, dusk); sc.view_settings.exposure = .8
 if a.save: setview("02_front_left_corner"); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save), compress=True)
 if a.views != "none":
     for n in VIEWS:
