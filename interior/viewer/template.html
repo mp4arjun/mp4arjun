@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ml"><head><meta charset="utf-8"><title>വീടിന്റെ 3D കാഴ്ച</title>
+<meta name="claude:search" content="Interactive 3D house viewer for a furnished single-storey courtyard house. Orbit the whole house, look down on the plan, or walk through the rooms with touch or keyboard; jump to any room and hide the furniture or ceiling. Full-screen 3D with deep green controls and Malayalam labels. Also called a virtual tour or floor plan walkthrough.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--p:light-dark(#fff,#12332c);--ink:light-dark(#12332c,#eef6f1);--g:#1c5a4b;--on:#fff;--soft:light-dark(#e3eee8,#1d483e);--sky:light-dark(#cfe3ea,#16302f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:500 16px/1.3 "Anek Malayalam","Noto Sans Malayalam",Manjari,system-ui,sans-serif;overflow:hidden}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-3px}
+button{font:inherit;color:inherit;border:0;background:var(--p);min-height:44px;padding:4px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+button:focus-visible,canvas:focus-visible{outline:3px solid #e2643c;outline-offset:2px}
+button[aria-pressed=true],button[aria-current=true]{background:var(--g);color:var(--on)}
+header{position:absolute;top:12px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+header>*{pointer-events:auto}
+h1{font-size:19px;line-height:1.2;margin:0;background:var(--p);padding:11px 14px 9px;border-radius:12px}
+#modes,#tog{display:flex;gap:2px;background:var(--p);border-radius:12px;padding:3px}
+#modes button{min-height:44px}
+#tog{position:absolute;right:16px;top:128px;flex-direction:column}
+#tog button{padding:4px 12px;font-size:14px;text-align:start}
+footer{position:absolute;left:0;right:0;bottom:0;background:var(--p);padding:10px 0 12px}
+#rooms{display:flex;gap:6px;overflow-x:auto;padding:2px 16px;scrollbar-width:thin}
+#rooms button{flex:none;background:var(--soft)}#rooms button[aria-current=true]{background:var(--g)}
+#hint{margin:0 16px 8px;font-size:14px}
+#map{position:absolute;left:16px;bottom:128px;width:92px;border-radius:10px;background:var(--p);padding:6px;cursor:pointer}
+#joy{position:absolute;right:20px;bottom:132px;width:112px;height:112px;border-radius:50%;background:color-mix(in srgb,var(--p) 65%,transparent);touch-action:none}
+#joy i{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:var(--g)}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#labels button{position:absolute;left:0;top:0;min-height:28px;padding:2px 8px;font-size:13px;border-radius:7px;pointer-events:auto;will-change:transform}
+#load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--sky);padding:16px;text-align:center}
+#load progress{width:min(280px,70vw);height:10px;accent-color:var(--g)}
+#fade{position:absolute;inset:0;background:var(--sky);opacity:0;pointer-events:none;transition:opacity .22s}
+[hidden]{display:none!important}
+@media(max-width:620px){header{justify-content:center}h1{display:none}#modes{width:100%}#modes button{flex:auto;padding:4px 8px;font-size:15px}#tog{top:70px;left:16px;flex-direction:row}#tog button{flex:auto;text-align:center;padding:4px 6px}}
+@media(max-height:520px){#tog{top:66px;flex-direction:row}#map{bottom:78px;width:70px}#joy{bottom:84px}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){#fade{transition:none}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="വീടിന്റെ 3D മോഡൽ"></canvas><div id="labels"></div><div id="fade"></div>
+<header><h1>വീടിന്റെ 3D കാഴ്ച</h1><div id="modes" role="group" aria-label="കാഴ്ച"><button id="m-doll">വീട് മുഴുവൻ</button><button id="m-plan">പ്ലാൻ</button><button id="m-walk">അകത്ത് നടക്കാം</button></div></header>
+<div id="tog" role="group" aria-label="കാണിക്കേണ്ടവ"><button id="t-furn" aria-pressed="true">ഫർണിച്ചർ</button><button id="t-ceil" aria-pressed="true">സീലിങ്</button><button id="t-lab" aria-pressed="false">പേരുകൾ</button><button id="t-tour" aria-pressed="false">ടൂർ</button><button id="t-full">ഫുൾ സ്ക്രീൻ</button></div>
+<canvas id="map" width="184" height="352" aria-label="ചെറിയ മാപ്പ്" hidden></canvas><div id="joy" aria-hidden="true" hidden><i></i></div>
+<footer><p id="hint"></p><nav id="rooms" aria-label="മുറികൾ"></nav></footer>
+<div id="load"><b id="msg">മോഡൽ ലോഡ് ചെയ്യുന്നു…</b><progress id="bar" max="100"></progress></div>
+<!--LIBS-->
+<!--DATA-->
+<script>
+{
+const $=i=>document.getElementById(i),T=THREE,META=JSON.parse($('meta').textContent);
+// id, name, eye x y z, target x y z, label x y (metres; origin = front-left corner of the house)
+const ROOMS=[['sit-out','സിറ്റ്ഔട്ട്',8.4,.25,1.55,8.5,3,1.2,8.4,1.4],['foyer','ഫോയർ',9.7,3.3,1.6,7.5,8.5,1.2,8.5,4.5],['living','ലിവിങ്',11.5,5.55,1.62,14.6,1.6,.95,13.4,3],['living-tv','ലിവിങ് TV',15.2,4.75,1.6,11.3,1.9,1.15],
+['family','ഫാമിലി ലിവിങ്',10.5,6.7,1.62,6.3,10.6,1,8,8.8],['dining','ഡൈനിങ്',11.35,8.35,1.62,15,10.9,1,13.5,9.8],['courtyard','നടുമുറ്റം',8,10.95,1.75,8.15,15.5,1.2,8,14.2],['kitchen','അടുക്കള',11.4,15.55,1.65,14.2,12.6,1,13.4,14],['work','വർക്ക് ഏരിയ',11.5,17.7,1.6,15.4,16.6,1,13.4,17.1],
+['pooja','പൂജാമുറി',8.35,19.02,1.45,10.9,19,1.2,10,19],['lounge','ഗാർഡൻ ലോഞ്ച്',7.05,26.05,1.62,9.9,22.9,.95,8.8,24.2],['master','മാസ്റ്റർ ബെഡ്റൂം',11.6,27.35,1.62,7.4,29.7,.95,9.3,28.7],['master-bath','മാസ്റ്റർ ബാത്ത്',14.3,29.4,1.6,15.6,27.2,1,15,28.7],
+['bed-1','ബെഡ്റൂം 1',4.6,9.9,1.62,.9,7.7,.9,2.5,8.5],['bed-2','ബെഡ്റൂം 2',4.6,18.8,1.62,1,20.5,.9,2.5,19.7],['bed-3','ബെഡ്റൂം 3',11.4,22.4,1.62,15.1,25.1,.9,13.4,24.2],['bath-2','ബാത്ത് 2',2.45,16.7,1.6,.9,15.95,1,1.4,16.5],['porch','കാർ പോർച്ച്',0,0,0,0,0,0,2.9,3]];
+const S={mode:'',furn:true,ceil:true,lab:{doll:false,plan:true,walk:false},room:'',tour:0},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const HINT={doll:'ഒരു വിരൽ കൊണ്ട് തിരിക്കാം, രണ്ടു വിരൽ കൊണ്ട് വലുതാക്കാം. അകം കാണാൻ മുറി തിരഞ്ഞെടുക്കൂ.',plan:'മുറിയുടെ പേരിൽ തൊട്ടാൽ അകത്തേക്ക് പോകാം.',walk:'വലിച്ചാൽ ചുറ്റും നോക്കാം. തറയിൽ തൊട്ടാലോ ജോയ്സ്റ്റിക് നീക്കിയാലോ നടക്കാം.'};
+let R,scene,cam,ctl,grp={},shiny=[],cube,cubeRT,dirty=true,yaw=0,pitch=0,goal=null,envAt=null,relight,last=0,joy=[0,0];const keys={};
+const M=META.mask,free=(x,y)=>{const i=Math.floor(x/M.s),j=Math.floor(y/M.s);return i>=0&&j>=0&&i<M.w&&j<M.h&&M.rows[j][i]==='1'};
+const fail=t=>{$('load').hidden=false;$('msg').textContent=t;$('bar').hidden=true};
+async function data(){
+  const b=$('bin').textContent.trim(),n=b.length,out=[];                 // base64 in 1 MB steps, with progress
+  for(let i=0;i<n;i+=1<<20){const s=atob(b.slice(i,i+(1<<20))),u=new Uint8Array(s.length);for(let k=0;k<s.length;k++)u[k]=s.charCodeAt(k);out.push(u);$('bar').value=60*i/n;await new Promise(r=>setTimeout(r))}
+  $('bin').textContent='';
+  return new Response(new Blob(out).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+const tex=async(id,rep)=>{const im=new Image;im.src='data:image/jpeg;base64,'+$(id).textContent.trim();await im.decode();const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy())}else t.channel=1;t.needsUpdate=true;return t};
+async function build(buf){
+  const tx={},lm={};for(const k of META.tex)tx[k]=await tex('tx-'+k,true);for(const k of['A','S','N'])lm[k]=await tex('lm-'+k,false);
+  cubeRT=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});cube=new T.CubeCamera(.1,80,cubeRT);
+  const mats={},swap=[];
+  const mat=(name,set)=>mats[name+set]??=(()=>{const d=META.mats[name],o={side:T.DoubleSide,color:new T.Color(...(d.t?[1,1,1]:d.c))};if(d.t)o.map=tx[d.t];
+    if(d.e){o.color=new T.Color(...d.e)}else if(set!=='B'){o.lightMap=lm[set];if(set==='A')swap.push(name+set);o.lightMapIntensity=Math.PI*META.emax}else o.vertexColors=true;
+    if(d.o){o.transparent=true;o.opacity=d.o;o.depthWrite=false;o.vertexColors=false;delete o.lightMap}
+    if(d.r){o.envMap=cubeRT.texture;o.combine=d.m?T.MultiplyOperation:T.MixOperation;o.reflectivity=d.r;if(d.m)o.vertexColors=false}
+    return new T.MeshBasicMaterial(o)})();
+  relight=()=>{for(const k of swap)if(mats[k].lightMap)mats[k].lightMap=lm[S.furn?'A':'N']};
+  for(const g of['base','ceil','roof','furn','ext']){grp[g]=new T.Group;scene.add(grp[g])}
+  const Q=META.q;
+  for(const p of META.prims){
+    const n=p.n,g=new T.BufferGeometry,q=new Uint16Array(buf,p.p,n*3),P=new Float32Array(n*3);for(let i=0;i<n*3;i++)P[i]=Q.min[i%3]+q[i]*Q.k[i%3];g.setAttribute('position',new T.BufferAttribute(P,3));
+    if(p.u!=null){const u=new Uint16Array(buf,p.u,n*2),U=new Float32Array(n*2);for(let i=0;i<n*2;i++)U[i]=p.ur[i%2]+u[i]*p.uk[i%2];g.setAttribute('uv',new T.BufferAttribute(U,2))}
+    if(p.l!=null)g.setAttribute('uv1',new T.BufferAttribute(new Uint16Array(buf,p.l,n*2),2,true));
+    if(p.c!=null){const c=new Uint8Array(buf,p.c,n*3),C=new Float32Array(n*3);for(let i=0;i<n*3;i++)C[i]=(c[i]/255)**2*META.emax;g.setAttribute('color',new T.BufferAttribute(C,3))}
+    g.setIndex(new T.BufferAttribute(p.w===4?new Uint32Array(buf,p.i,p.m):new Uint16Array(buf,p.i,p.m),1));
+    if(META.mats[p.mat].r)g.computeVertexNormals();const m=new T.Mesh(g,mat(p.mat,p.s));m.matrixAutoUpdate=false;if(META.mats[p.mat].o)m.renderOrder=2;if(META.mats[p.mat].r)shiny.push(m);grp[p.g].add(m)
+  }
+}
+function vis(){const w=S.mode==='walk';grp.furn.visible=S.furn;grp.ceil.visible=grp.roof.visible=w&&S.ceil;$('t-ceil').hidden=!w;$('t-furn').setAttribute('aria-pressed',S.furn);$('t-ceil').setAttribute('aria-pressed',S.ceil);$('t-lab').setAttribute('aria-pressed',S.lab[S.mode]);$('t-lab').hidden=w;$('t-tour').setAttribute('aria-pressed',!!S.tour);dirty=true}
+function reflect(at){for(const m of shiny)m.visible=false;const e=R.toneMapping;R.toneMapping=0;at?cube.position.set(...at):cube.position.copy(cam.position);cube.update(R,scene);R.toneMapping=e;for(const m of shiny)m.visible=true;envAt=cam.position.clone();dirty=true}
+function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(w,h,false);cam.aspect=w/h;const lim=(t,lo,hi)=>Math.max(lo,Math.min(hi,t));
+  const v=S.mode==='walk'?lim(2*Math.atan(Math.tan(41*Math.PI/180)/cam.aspect)*180/Math.PI,58,86):S.mode==='plan'?20:36;cam.fov=v;cam.updateProjectionMatrix();dirty=true}
+const inset=()=>{const g=$('tog'),row=getComputedStyle(g).flexDirection==='row';return[(row?g:document.querySelector('header')).getBoundingClientRect().bottom+8,document.querySelector('footer').offsetHeight+8]};
+const fit=(rw,rh)=>{const[a,b]=inset(),h=innerHeight,t=Math.tan(cam.fov*Math.PI/360);cam.setViewOffset(innerWidth,h,0,(b-a)/2,innerWidth,h);return Math.max(rh/2/t/Math.max(.3,1-(a+b)/h),rw/2/t/cam.aspect)};
+function mode(m){
+  S.mode=m;S.room='';goal=null;for(const k of['doll','plan','walk'])$('m-'+k).setAttribute('aria-pressed',k===m);$('hint').textContent=HINT[m];$('joy').hidden=$('map').hidden=m!=='walk';ctl.enabled=m!=='walk';cam.near=m==='walk'?.06:1;cam.far=m==='walk'?120:600;size();
+  R.toneMappingExposure=m==='walk'?1.25:.72;
+  if(m==='plan'){const d=fit(21,41);ctl.target.set(8,14,0);cam.position.set(8,13.99,d);ctl.enableRotate=false;ctl.mouseButtons.LEFT=T.MOUSE.PAN;ctl.touches.ONE=T.TOUCH.PAN}
+  if(m==='doll'){const d=fit(37,29);ctl.target.set(8,14,0);cam.position.set(8-d*.42,14-d*.56,d*.71);ctl.enableRotate=true;ctl.mouseButtons.LEFT=T.MOUSE.ROTATE;ctl.touches.ONE=T.TOUCH.ROTATE}
+  if(m!=='walk'){ctl.object=cam;ctl.minDistance=6;ctl.maxDistance=160;ctl.maxPolarAngle=1.5;ctl.update();reflect([8,11.4,1.6])}else cam.clearViewOffset();
+  mark();vis()
+}
+function mark(){for(const b of $('rooms').children)b.setAttribute('aria-current',b.dataset.r===S.room)}
+let fading=0;
+function go(id,first){
+  const r=ROOMS.find(r=>r[0]===id&&r[2]);if(!r)return;clearTimeout(fading);const f=$('fade');f.style.opacity=first||calm?0:1;
+  fading=setTimeout(()=>{if(S.mode!=='walk')mode('walk');S.room=id;goal=null;cam.position.set(r[2],r[3],r[4]);const dx=r[5]-r[2],dy=r[6]-r[3],dz=r[7]-r[4];yaw=Math.atan2(dy,dx);pitch=Math.atan2(dz,Math.hypot(dx,dy))*.8;look();mark();const b=$('rooms').querySelector('[data-r="'+id+'"]');if(b)$('rooms').scrollTo({left:b.offsetLeft-$('rooms').clientWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'});reflect();f.style.opacity=0;try{history.replaceState(null,'','#'+id)}catch{}},first||calm?0:230)
+}
+const look=()=>{cam.lookAt(cam.position.x+Math.cos(yaw)*Math.cos(pitch),cam.position.y+Math.sin(yaw)*Math.cos(pitch),cam.position.z+Math.sin(pitch));dirty=true};
+function step(dx,dy){const p=cam.position;let ok=false;
+  // wherever a room view starts outside the walkable strip, let the person walk back in
+  const inside=free(p.x,p.y),can=(x,y)=>free(x,y)||(!inside&&x>.4&&x<15.6&&y>.2&&y<30.6);
+  if(can(p.x+dx,p.y)){p.x+=dx;ok=true}if(can(p.x,p.y+dy)){p.y+=dy;ok=true}return ok}
+function map(){const c=$('map').getContext('2d'),s=Math.min(172/M.w,340/M.h),ink=getComputedStyle(document.body).color;c.clearRect(0,0,184,352);c.fillStyle=ink;c.globalAlpha=.28;for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)if(M.rows[j][i]==='1')c.fillRect(6+i*s,346-(j+1)*s,s+.3,s+.3);c.globalAlpha=1;
+  const x=6+cam.position.x/M.s*s,y=346-cam.position.y/M.s*s;c.fillStyle='#e2643c';c.save();c.translate(x,y);c.rotate(-yaw);c.beginPath();c.moveTo(16,0);c.lineTo(-10,10);c.lineTo(-5,0);c.lineTo(-10,-10);c.fill();c.restore();map.s=s}
+const v3=new T.Vector3;
+function labels(){const on=S.mode!=='walk'&&S.lab[S.mode];$('labels').hidden=!on;if(!on)return;const w=innerWidth,h=innerHeight,top=inset()[0],used=[];for(const b of $('labels').children){
+  v3.set(+b.dataset.x,+b.dataset.y,1).project(cam);const x=(v3.x+1)*w/2,y=(1-v3.y)*h/2,bw=(b.w??=b.offsetWidth)/2+2,bh=16,hit=y<top+bh||used.some(u=>Math.abs(u[0]-x)<u[2]+bw&&Math.abs(u[1]-y)<u[3]+bh);
+  b.style.visibility=hit?'hidden':'visible';if(!hit){used.push([x,y,bw,bh]);b.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`}}}
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(S.mode==='walk'){
+    let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy[1],s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy[0]*.7,turn=(keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0);if(turn){yaw+=turn*dt*1.6;look()}
+    if(f||s){goal=null;const v=2.3*dt,L=Math.max(1,Math.hypot(f,s));step((Math.cos(yaw)*f+Math.sin(yaw)*s)*v/L,(Math.sin(yaw)*f-Math.cos(yaw)*s)*v/L);moved()}
+    else if(goal){const dx=goal[0]-cam.position.x,dy=goal[1]-cam.position.y,d=Math.hypot(dx,dy),v=Math.min(d,Math.max(1.2,d*2.2)*dt),x=cam.position.x,y=cam.position.y;step(dx/d*v,dy/d*v);if(d<.06||Math.hypot(cam.position.x-x,cam.position.y-y)<v*.15)goal=null;moved()}
+    else if(envAt&&envAt.distanceTo(cam.position)>.8)reflect();
+    if(S.tour&&!calm){yaw+=Math.sin((t-S.tourAt)/1000*.9)*dt*.09;look()}
+  }else if(ctl.update())dirty=true;
+  if(dirty){dirty=false;R.render(scene,cam);labels();if(S.mode==='walk')map()}
+}
+function moved(){cam.position.z+=(1.58-cam.position.z)*.1;look();const p=cam.position;let b='',d=9;for(const r of ROOMS)if(r[8]&&r[2]){const q=Math.hypot(r[8]-p.x,r[9]-p.y);if(q<d){d=q;b=r[0]}}if(b!==S.room){S.room=b;mark()}}
+function tour(on){clearInterval(S.tour);S.tour=0;if(on){const l=ROOMS.filter(r=>r[2]);let i=Math.max(-1,l.findIndex(r=>r[0]===S.room));const nx=()=>{i=(i+1)%l.length;S.tourAt=performance.now();go(l[i][0])};nx();S.tour=setInterval(nx,6000)}vis()}
+function ui(){
+  $('rooms').innerHTML=ROOMS.filter(r=>r[2]).map(r=>`<button data-r="${r[0]}">${r[1]}</button>`).join('');$('labels').innerHTML=ROOMS.filter(r=>r[8]).map(r=>`<button data-r="${r[0]}" data-x="${r[8]}" data-y="${r[9]}">${r[1]}</button>`).join('');
+  for(const n of['rooms','labels'])$(n).onclick=e=>{const b=e.target.closest('button');if(b){tour(false);go(b.dataset.r)}};
+  for(const k of['doll','plan'])$('m-'+k).onclick=()=>{tour(false);clearTimeout(fading);$('fade').style.opacity=0;mode(k);try{history.replaceState(null,'','#'+k)}catch{}};$('m-walk').onclick=()=>{if(S.mode!=='walk')go('foyer')};
+  $('t-furn').onclick=()=>{S.furn=!S.furn;relight();vis();if(S.mode==='walk')reflect()};$('t-ceil').onclick=()=>{S.ceil=!S.ceil;vis()};$('t-lab').onclick=()=>{S.lab[S.mode]=!S.lab[S.mode];vis()};$('t-tour').onclick=()=>tour(!S.tour);
+  $('t-full').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.()??Promise.reject()).catch(()=>{$('hint').textContent='ഈ ഉപകരണത്തിൽ ഫുൾ സ്ക്രീൻ ലഭ്യമല്ല.'})};if(!document.documentElement.requestFullscreen)$('t-full').hidden=true;
+  const c=$('c');let d=null;
+  c.addEventListener('pointerdown',e=>{if(S.mode!=='walk'||d)return;tour(false);d={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};try{c.setPointerCapture(e.pointerId)}catch{}});
+  c.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.m+=Math.abs(dx)+Math.abs(dy);d.x=e.clientX;d.y=e.clientY;const k=cam.fov*Math.PI/180/innerHeight*1.25;yaw+=dx*k;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*k));look()});
+  const up=e=>{if(!d||e.pointerId!==d.id)return;if(d.m<9&&e.type==='pointerup'){v3.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,.5).unproject(cam).sub(cam.position);if(v3.z<-.02){const t=-cam.position.z/v3.z;goal=[cam.position.x+v3.x*t,cam.position.y+v3.y*t]}}d=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  const j=$('joy'),i=j.firstElementChild;let id=null;const mv=e=>{const b=j.getBoundingClientRect();let x=(e.clientX-b.left)/b.width*2-1,y=(e.clientY-b.top)/b.height*2-1;const l=Math.max(1,Math.hypot(x,y));joy=[x/l,y/l];i.style.transform=`translate(${joy[0]*32}px,${joy[1]*32}px)`};
+  j.onpointerdown=e=>{tour(false);id=e.pointerId;try{j.setPointerCapture(id)}catch{}mv(e)};j.onpointermove=e=>{if(e.pointerId===id)mv(e)};j.onpointerup=j.onpointercancel=()=>{id=null;joy=[0,0];i.style.transform=''};
+  $('map').onclick=e=>{const b=$('map').getBoundingClientRect(),x=((e.clientX-b.left-6)/(b.width-12)*184-6)/map.s*M.s,y=(346-(e.clientY-b.top-6)/(b.height-12)*352)/map.s*M.s;if(free(x,y)){tour(false);goal=null;cam.position.x=x;cam.position.y=y;moved()}};
+  addEventListener('keydown',e=>{if(S.mode==='walk'&&!e.ctrlKey&&!e.metaKey&&/^(Key[WASD]|Arrow)/.test(e.code)){tour(false);keys[e.code]=1;e.preventDefault()}});addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+  addEventListener('resize',()=>{S.mode==='walk'?size():mode(S.mode)});ctl.addEventListener('change',()=>dirty=true);$('c').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D കാഴ്ച നിലച്ചു. പേജ് വീണ്ടും തുറക്കൂ.')});
+  const sky=()=>{scene.background=new T.Color(getComputedStyle(document.body).backgroundColor);scene.background.multiplyScalar(1.15);dirty=true};sky();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',sky);const mo=new MutationObserver(sky);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  addEventListener('hashchange',route)
+}
+const route=()=>{const h=location.hash.slice(1);if(h==='plan'||h==='doll')mode(h);else if(ROOMS.some(r=>r[0]===h&&r[2]))go(h,true);else mode('doll')};
+(async()=>{
+  try{R=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})}catch{return fail('ഈ ബ്രൗസറിൽ 3D (WebGL) പ്രവർത്തിക്കുന്നില്ല. Chrome-ൽ തുറന്നുനോക്കൂ.')}
+  try{R.toneMapping=T.AgXToneMapping;scene=new T.Scene;cam=new T.PerspectiveCamera(50,1,.1,300);cam.up.set(0,0,1);ctl=new T.OrbitControls(cam,$('c'));ctl.enableDamping=!calm;ctl.screenSpacePanning=false;
+    const b=await data();$('bar').value=75;await build(b);$('bar').value=100;ui();route();$('load').hidden=true;requestAnimationFrame(frame);window.__ready=true
+  }catch(e){console.error(e);fail('മോഡൽ തുറക്കാനായില്ല. പുതിയ Chrome അല്ലെങ്കിൽ Safari ഉപയോഗിക്കൂ.')}
+})();
+}
+</script></body></html>
