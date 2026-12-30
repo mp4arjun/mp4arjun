@@ -5,9 +5,10 @@ import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.geometry import tessellate_polygon
 from shapely.geometry import box as sbox, Polygon
+from shapely.geometry import Point as ShPoint
 from shapely.ops import unary_union
 ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--views", default="")
-ap.add_argument("--scale", type=int, default=100); ap.add_argument("--samples", type=int, default=96)
+ap.add_argument("--crop", help="x0,x1,y0,y1 as fractions, y up"); ap.add_argument("--scale", type=int, default=100); ap.add_argument("--samples", type=int, default=96)
 ap.add_argument("--dump", required=True, help="geometry written by ../sketchup/build_skp.py"); ap.add_argument("--skp", default="", help="render these scenes of the SketchUp file instead"); ap.add_argument("--save"); ap.add_argument("--glb"); a = ap.parse_args()
 random.seed(4); np.random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -66,7 +67,7 @@ class M:
 def plaster(name, col):
     k = M(name, col, .75); p = k.pos(); d = tuple(c*.86 for c in col)
     streak = k.noise(k.scaled(p, (1.2, 1.2, .25)), 1.6, 5)
-    k.bump(k.noise(p, 90, 3), .12, .004); return k.base(k.ramp(streak, [(.3, d), (.62, col)]))
+    k.bump(k.mix(.35, k.noise(p, 130, 5, .75), k.noise(p, 14, 4)), .22, .004); return k.base(k.ramp(streak, [(.3, d), (.62, col)]))
 WHITE = plaster("Plaster warm white", (.80, .77, .71)); GREY = plaster("Plaster charcoal", (.105, .108, .112)); INNER = plaster("Interior paint", (.78, .74, .66))
 def f_laterite():
     k = M("Laterite cladding", (.40, .16, .085), .92); v = k.wallmap(); b = k.brick(v, .40, .20, .008, (.44, .175, .085), (.30, .105, .055), (.30, .22, .17))
@@ -98,10 +99,11 @@ def f_noise(name, c1, c2, sc_, rough, bs, bd):
     k.bump(k.noise(p, sc_*4, 6, .8), bs, bd); return k.base(k.mix(.5, k.ramp(n, [(.3, c1), (.7, c2)]), k.ramp(m_, [(.3, c1), (.7, c2)])))
 SOIL = f_noise("Soil and turf", (.075, .13, .03), (.17, .25, .06), 3, .95, .6, .03); ROAD = f_noise("Asphalt", (.045, .045, .047), (.085, .083, .08), 30, .88, .5, .006)
 CONC = f_noise("Roof screed", (.40, .385, .36), (.55, .53, .50), 4, .85, .2, .004)
-def f_slab():
-    k = M("Textured square stone", (.40, .37, .33), .78); p = k.pos(); g = k.n("ShaderNodeNewGeometry"); n = k.noise(p, 9, 9, .72); v = k.noise(p, 60, 5, .8)
-    c = k.mix(.55, k.ramp(n, [(.28, (.20, .185, .165)), (.5, (.42, .39, .345)), (.74, (.60, .56, .50))]), k.ramp(g.outputs["Random Per Island"], [(0, (.30, .28, .25)), (1, (.55, .51, .46))]))
-    k.bump(k.mix(.4, k.ramp(n, [(.2, (0, 0, 0)), (.8, (1, 1, 1))]), v), .55, .014); return k.base(c)
+def f_slab():  # rough-cut square stone, slightly damp in the hollows
+    k = M("Textured square stone", (.40, .37, .33), .7); p = k.pos(); g = k.n("ShaderNodeNewGeometry"); n = k.noise(p, 7, 10, .72); v = k.noise(p, 55, 6, .8); q = k.noise(p, 210, 3, .7)
+    c = k.mix(.5, k.ramp(n, [(.38, (.15, .14, .125)), (.5, (.38, .355, .315)), (.62, (.60, .56, .50))]), k.ramp(g.outputs["Random Per Island"], [(0, (.27, .255, .23)), (1, (.55, .51, .46))]))
+    c = k.mix(k.ramp(v, [(.38, (.75, .75, .75)), (.47, (0, 0, 0))]), c, (.10, .092, .082)); k.l(k.ramp(n, [(.42, (.34, .34, .34)), (.56, (.80, .80, .80))]), k.b.inputs["Roughness"])
+    k.bump(k.mix(.12, k.mix(.35, k.ramp(n, [(.36, (0, 0, 0)), (.64, (1, 1, 1))]), v), q), 1, .06); return k.base(c)
 SLAB = f_slab(); PEBBLE = f_noise("Pebbles", (.25, .23, .2), (.75, .72, .66), 26, .7, 1, .03)
 LINE = M("Road paint", (.7, .7, .68), .7).m; CURT = M("Curtain linen", (.72, .67, .58), .9).m; FAB = M("Fabric", (.35, .33, .30), .9).m; BARK = f_noise("Bark", (.10, .072, .05), (.24, .19, .14), 14, .95, 1, .02)
 def f_solar():
@@ -176,7 +178,7 @@ for k in "GF":
         def q(a0, b0, a1, b1, dep, off=0): return (c+off-dep/2, a0, b0, c+off+dep/2, a1, b1) if vert else (a0, c+off-dep/2, b0, a1, c+off+dep/2, b1)
         e = .055
         if t[0] == "D":
-            wd += [q(u0, s_, u0+e, h, .12), q(u1-e, s_, u1, h, .12), q(u0, h-e, u1, h, .12), q(u0+e, s_, u1-e, h-e, .045)]
+            wd += [q(u0, s_, u0+e, h, .12), q(u1-e, s_, u1, h, .12), q(u0+e, h-e, u1-e, h, .12), q(u0+e, s_, u1-e, h-e, .045)]
             if t == "D1":
                 n = 9; w = (u1-u0-2*e)/n
                 wd += [q(u0+e+i*w+.012, s_+.03, u0+e+(i+1)*w-.012, h-e-.03, .085) for i in range(n)]
@@ -265,7 +267,7 @@ SCONCES = [(.45, -.04, 2.35, 0, -1), (3.9, 0, 2.35, 0, -1), (6.1, 2.985, 2.3, 0,
  (9.675, -9.8, 1.2, 0, -1), (14.325, -9.8, 1.2, 0, -1), (-1.8, -9.65, .45, 0, -1), (1.4, -9.65, .45, 0, -1), (4.6, -9.65, .45, 0, -1), (7.6, -9.65, .45, 0, -1),
  (-.04, .5, 2.35, -1, 0), (0, 4.0, 2.35, -1, 0), (-.04, 4.85, 2.35, -1, 0), (-.04, 6.55, 2.35, -1, 0), (-.04, 4.85, 5.3, -1, 0), (-.04, 6.55, 5.3, -1, 0), (0, 7.5, 2.35, -1, 0), (0, 10.5, 2.35, -1, 0), (0, 2.2, 5.3, -1, 0), (0, 7.6, 5.3, -1, 0),
  (13.8, .7, 2.35, 1, 0), (13.8, 3.3, 2.35, 1, 0), (13.84, 4.55, 2.35, 1, 0), (13.84, 7.2, 2.35, 1, 0), (13.8, 9.0, 2.35, 1, 0), (13.8, 12.1, 2.35, 1, 0), (13.8, .7, 5.3, 1, 0), (13.8, 3.3, 5.3, 1, 0),
- (9.95, 12.64, 2.35, 0, 1), (13.1, 12.6, 2.35, 0, 1), (1.3, 12.6, 2.35, 0, 1), (4.7, 8.7, 2.3, 0, 1), (9.1, 8.7, 2.3, 0, 1), (4.7, 6.925, 5.5, 0, 1), (9.1, 6.925, 5.5, 0, 1), (2.2, 10.56, 5.4, 0, 1), (11.7, 6.05, 5.4, 0, 1)]
+ (9.95, 12.64, 2.35, 0, 1), (13.1, 12.6, 2.35, 0, 1), (1.3, 12.6, 2.35, 0, 1), (4.7, 8.7, 2.3, 0, 1), (9.1, 8.7, 2.3, 0, 1), (4.7, 6.925, 5.5, 0, 1), (9.1, 6.925, 5.5, 0, 1), (2.2, 10.56, 5.4, 0, 1), (11.7, 6.05, 5.4, 0, 1)]+[(17.3, y_, 1.0, -1, 0) for y_ in (-7.2, -4.4, -1.6, 1.2, 4.0)]
 bod, tip = [], []
 for x, y, z, nx, ny in SCONCES:
     cx, cy = x+nx*.075, y+ny*.075; bod.append((cx-.06, cy-.06, z-.08, cx+.06, cy+.06, z+.08))
@@ -273,7 +275,7 @@ for x, y, z, nx, ny in SCONCES:
     else: bod.append((x-.05, min(y, cy), z-.05, x+.05, max(y, cy), z+.05))
     tip += [(cx-.045, cy-.045, z+.0805, cx+.045, cy+.045, z+.083), (cx-.045, cy-.045, z-.083, cx+.045, cy+.045, z-.0805)]
     for up in (1, -1):
-        l = bpy.data.lights.new("Sconce 3000K", "SPOT"); l.energy = 52 if z > 1 else 14; l.color = (1, .56, .22); l.spot_size = math.radians(82); l.spot_blend = .45; l.shadow_soft_size = .03
+        l = bpy.data.lights.new("Sconce 3000K", "SPOT"); l.energy = 52 if z > 1 else 30 if x == 17.3 else 14; l.color = (1, .56, .22); l.spot_size = math.radians(82); l.spot_blend = .45; l.shadow_soft_size = .03
         q = bpy.data.objects.new("Sconce light", l); q.location = (cx+nx*.02, cy+ny*.02, z+up*.1); q.rotation_euler = (math.pi if up > 0 else 0, 0, 0); sc.collection.objects.link(q)
 boxes("Square wall sconces", bod, ALU)
 boxes("Wall lamps", lampbox + tip, LAMP)
@@ -286,7 +288,8 @@ HOUSE.objects.link(o); o.data.materials.append(M("Tank", (.75, .75, .73), .5).m)
 import pickle
 DP = pickle.load(open(a.dump, "rb")); SKD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sketchup"); IM = {}
 ROUGH = {"Floor marble": .12, "Marble white": .15, "Granite": .3, "Tile grey": .3, "Tile bath": .18, "Tile green": .18, "Tile blue": .18, "Tile subway": .15, "Athangudi": .25, "Floor wood": .35, "Teak": .42, "Oak": .45, "Walnut": .4, "Leather tan": .42, "Corten steel": .8, "Concrete": .8,
-         "Black gloss": .06, "Black steel": .42, "Laminate cream": .3, "Laminate green": .3, "Ceramic white": .12, "Ceramic green": .18, "Mirror": .01, "Chrome": .08, "Steel": .28, "Brass": .22, "Water": .03}
+         "Black gloss": .06, "Black steel": .42, "Laminate cream": .3, "Laminate green": .3, "Ceramic white": .12, "Ceramic green": .18, "Mirror": .01, "Chrome": .08, "Steel": .28, "Brass": .28, "Water": .03,
+         "Oak veneer": .42, "Teak honey": .38, "Floor greige": .1, "Oxide red": .36, "Laminate teal": .32, "Laminate ivory": .32, "Tile block print": .2, "Gold lotus wide": .45, "Gold lotus tall": .45}
 METAL = {"Mirror": 1, "Chrome": 1, "Steel": 1, "Brass": 1, "Black steel": .5}
 def lin(c): return tuple((x/255/12.92 if x/255 <= .04045 else ((x/255+.055)/1.055)**2.4) for x in c)
 def skmat(n):
@@ -467,7 +470,9 @@ VIEWS = {  # name: eye, target, lens, sun(az, el), level camera, dusk
  "10_entrance": ((5.4, -6.6, 1.75), (7.2, 3, 2.5), 22, S_, True, True),
  "11_rear_courtyard": ((7.0, 14.95, 2.1), (6.85, 8.6, 2.3), 19, (20, 52), True, True),
  "16_front_morning": ((3.6, -21.5, 1.9), (7.0, 0, 3.0), 25, (128, 30), True, False), "13_pergola_terrace": ((10.55, -.35, 5.35), (13.1, -4.6, 4.75), 19, S_, True, True), "14_rear_balcony": ((9.25, 7.35, 5.25), (5.0, 7.95, 4.75), 20, S_, True, True), "15_courtyard_deck": ((9.0, 9.95, 1.95), (4.9, 9.5, 1.55), 18, S_, True, True),
- "20_living": ((3.95, 4.25, 1.95), (1.35, .9, 1.35), 19, (215, 38), True, False), "21_living_tv": ((3.75, .55, 1.95), (1.75, 4.5, 1.6), 19, (215, 38), True, False), "22_dining": ((4.75, 3.45, 2.0), (7.5, 8.4, 1.6), 20, (30, 45), True, False), "23_kitchen": ((4.75, 7.05, 2.0), (1.2, 9.6, 1.55), 20, (285, 35), True, False), "24_suite": ((9.85, 11.75, 1.95), (12.6, 7.6, 1.35), 19, (75, 35), True, False), "25_bedroom2": ((9.95, 3.95, 1.95), (12.8, .6, 1.3), 19, (100, 35), True, False), "26_bath1": ((11.42, 6.2, 2.0), (13.2, 6.95, 1.55), 16, (90, 40), True, False), "27_staircase": ((5.95, 4.85, 1.95), (1.3, 5.9, 2.05), 20, (285, 35), True, False),
+ "20_living": ((3.95, 4.25, 1.95), (1.35, .9, 1.35), 19, (215, 38), True, False), "21_living_tv": ((3.75, .55, 1.95), (1.55, 4.5, 1.6), 21, (215, 38), True, False), "22_dining": ((4.75, 3.45, 2.0), (7.5, 8.4, 1.6), 20, (30, 45), True, False), "23_kitchen": ((4.75, 7.05, 2.0), (1.2, 9.6, 1.55), 20, (285, 35), True, False), "24_suite": ((9.85, 11.75, 1.95), (12.75, 7.6, 1.35), 21, (75, 35), True, False), "25_bedroom2": ((9.95, 3.95, 1.95), (12.8, .6, 1.3), 19, (100, 35), True, False), "26_bath1": ((11.42, 6.2, 2.0), (13.2, 6.95, 1.55), 16, (90, 40), True, False), "27_staircase": ((5.95, 4.85, 1.95), (1.3, 5.9, 2.05), 20, (285, 35), True, False),
+ "28_stair_gallery": ((3.95, 4.95, 5.35), (1.35, 6.5, 4.85), 21, (262, 35), True, False), "29_pooja": ((6.75, 5.75, 1.75), (9.4, 6.62, 1.55), 21, (30, 45), True, False),
+ "17_night_garden": ((6.3, -7.6, 1.45), (10.9, 0, 1.75), 22, S_, True, 2), "18_night_pavers": ((10.5, -9.1, 1.5), (17.3, -2.9, 2.15), 21, S_, True, 2), "19_night_front": ((1.2, -17.5, 1.75), (7.4, 0, 3.1), 24, S_, True, 2),
  "30_theatre": ((3.85, 7.05, 5.35), (1.6, 10.3, 4.75), 18, (285, 35), True, True), "31_lounge": ((4.65, 6.45, 5.1), (8.0, 3.6, 4.6), 19, (200, 40), True, False), "32_bedroom3": ((3.45, 2.75, 5.1), (.5, .9, 4.5), 18, (215, 38), True, False), "33_bedroom4": ((13.3, 3.75, 5.1), (10.0, 1.0, 4.55), 19, (190, 38), True, False),
  "12_front_evening": ((2.5, -19.0, 2.4), (7.3, 0, 3.3), 26, (250, 0), True, True)}
 def blocks(x, y, view):
@@ -501,6 +506,7 @@ def patch(name, n, h, w=1):
         b.v += [p-sd, p+sd, p+d*l*.22+sd*.8+Vector((0, 0, l*.6)), p+d*l*.22-sd*.8+Vector((0, 0, l*.6)), p+d*l*.6+Vector((0, 0, l*.95))]; b.f += [(k, k+1, k+2, k+3), (k+3, k+2, k+4)]; b.m += [0, 0]
     return b.done(name, [GRASS])
 GP = [patch("Lawn patch %d" % i, 5200, .055) for i in range(2)]; GS = patch("Lawn patch small", 330, .055, .25)
+GJ = patch("Lawn patch joint", 75, .075, .125)
 lawn = plot.difference(hard).buffer(-.03); RG = patch("Verge patch", 2600, .10)
 for i in np.arange(X0+.5, X1+.5, 1):
     for j in np.arange(Y0+.5, Y1+.5, 1):
@@ -510,7 +516,11 @@ for i in np.arange(X0+.5, X1+.5, 1):
             for u in np.arange(i-.375, i+.5, .25):
                 for w in np.arange(j-.375, j+.5, .25):
                     if lawn.contains(sbox(u-.115, w-.115, u+.115, w+.115)): put(GS, u, w, 0, 1, random.randrange(4)*math.pi/2)
-GJ = patch("Lawn patch joint", 75, .075, .125); solid = unary_union([sbox(p_[0], p_[1], p_[3], p_[4]) for p_ in PADS])
+                    else:  # fill the ragged edge right up to the paving
+                        for du in (-.0575, .0575):
+                            for dw in (-.0575, .0575):
+                                if lawn.contains(ShPoint(u+du, w+dw)): put(GJ, u+du, w+dw, 0, 1, random.randrange(4)*math.pi/2)
+solid = unary_union([sbox(p_[0], p_[1], p_[3], p_[4]) for p_ in PADS])
 for x0, y0, x1, y1 in CELLS:
     for u in np.arange(x0+.06, x1, .12):
         for q in np.arange(y0+.06, y1, .12):
@@ -535,14 +545,17 @@ def nm(op, x, y):
 zz = nm("ADD", nm("MAXIMUM", sep.outputs[2], 0), .16); cb = nt.nodes.new("ShaderNodeCombineXYZ"); nt.links.new(nm("DIVIDE", sep.outputs[0], zz), cb.inputs[0]); nt.links.new(nm("DIVIDE", sep.outputs[1], zz), cb.inputs[1])
 no = nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = .75; no.inputs["Detail"].default_value = 9; no.inputs["Roughness"].default_value = .58; no.inputs["Distortion"].default_value = .25; nt.links.new(cb.outputs[0], no.inputs["Vector"])
 rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].position = .50; rp.color_ramp.elements[1].position = .74; nt.links.new(no.outputs["Fac"], rp.inputs[0])
-mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(nm("MULTIPLY", rp.outputs[0], nm("MINIMUM", nm("MULTIPLY", nm("MAXIMUM", sep.outputs[2], 0), 4), .8)), mx.inputs[0]); nt.links.new(sky.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1); nt.links.new(mx.outputs[2], bg.inputs[0])
+mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(nm("MULTIPLY", rp.outputs[0], nm("MINIMUM", nm("MULTIPLY", nm("MAXIMUM", sep.outputs[2], 0), 4), .8)), mx.inputs[0]); nt.links.new(sky.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1); tint = nt.nodes.new("ShaderNodeMix"); tint.data_type = "RGBA"; tint.blend_type = "MULTIPLY"; tint.inputs[0].default_value = 1; tint.inputs[7].default_value = (1, 1, 1, 1); nt.links.new(mx.outputs[2], tint.inputs[6]); nt.links.new(tint.outputs[2], bg.inputs[0])
 sun = bpy.data.lights.new("Sun", "SUN"); so = bpy.data.objects.new("Sun", sun); sc.collection.objects.link(so); sun.angle = math.radians(.6)
 def light(az, el, dusk=True, n_=""):
     d = Vector((math.sin(math.radians(az))*math.cos(math.radians(el)), math.cos(math.radians(az))*math.cos(math.radians(el)), math.sin(math.radians(el))))
     so.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); sky.sun_rotation = math.radians(az); sky.sun_elevation = math.radians(el)
     if dusk: sun.energy = 1.1; sun.color = (1, .55, .28); sun.angle = math.radians(4); so.rotation_euler = Vector((math.sin(math.radians(az)), math.cos(math.radians(az)), .16)).to_track_quat("Z", "Y").to_euler(); bg.inputs[1].default_value = 1.05; mx.inputs[7].default_value = (.42, .33, .36, 1); sky.sun_elevation = math.radians(.3)
     else: sun.energy = 4.2; sun.color = (1, .91, .79); bg.inputs[1].default_value = .13; mx.inputs[7].default_value = (6.5, 6.6, 6.9, 1)
+    tint.inputs[7].default_value = (.20, .34, .80, 1) if dusk == 2 else (1, 1, 1, 1)
+    if dusk == 2: sun.energy = .10; sun.color = (.55, .70, 1); sun.angle = math.radians(1); so.rotation_euler = Vector((-.5, -.6, .8)).to_track_quat("Z", "Y").to_euler(); bg.inputs[1].default_value = .42; mx.inputs[7].default_value = (.20, .20, .24, 1)  # blue hour, moonlight
     inside = n_[:2] >= "20"
+    for o in NIGHT: o.hide_render = dusk != 2
     for o in EVE: o.hide_render = False; o.data.color = (1, .70, .42) if dusk else (1, .84, .66)
     for o in sc.collection.objects:
         if o.name.startswith("Sconce light"): o.hide_render = inside
@@ -554,17 +567,21 @@ for x, y, z, p in [(2.2, 2.3, 3.1, 60), (6.9, 5.2, 3.1, 90), (2.4, 8.7, 3.1, 60)
 area(6.9, 9.4, 2.8, 4.2, .3, 45); area(12, -2.6, 6.1, 2.6, 3, 40); area(6.9, 7.8, 6.05, 4, .3, 18)
 for x, y, tx_, ty_, p in [(5.0, 13.7, 5.0, 12.5, 60), (8.8, 13.7, 8.8, 12.5, 60), (8.0, 12.9, 8.5, 11.4, 40), (5.6, 11.6, 4.5, 11.3, 45), (4.95, .55, 4.95, 1.4, 30)]:
     l = bpy.data.lights.new("Garden spot", "SPOT"); l.energy = p; l.color = (1, .62, .30); l.spot_size = math.radians(85); l.spot_blend = .7; l.shadow_soft_size = .04; o = bpy.data.objects.new("Sconce light garden", l); o.location = (x, y, .1); o.rotation_euler = Vector((x-tx_, y-ty_, -1.5)).to_track_quat("Z", "Y").to_euler(); sc.collection.objects.link(o)
+NIGHT = []
+for x, y, dx, dy, p in [(18.3, -7, .5, .1, 420), (18.4, -3, .5, 0, 420), (18.3, 1.5, .5, 0, 420), (18.4, 7, .5, 0, 380), (-4.3, -5, -.5, 0, 420), (-4.3, 1, -.5, 0, 420), (-4.3, 7, -.5, 0, 380), (1, 17, 0, .5, 650), (6, 17, 0, .5, 650), (11, 17, 0, .5, 650), (16, 17, 0, .5, 600)]:
+    l = bpy.data.lights.new("Foliage uplight", "SPOT"); l.energy = p; l.color = (1, .80, .52); l.spot_size = math.radians(120); l.spot_blend = .9; l.shadow_soft_size = .12; o = bpy.data.objects.new("Foliage uplight", l); o.location = (x, y, .15); o.rotation_euler = Vector((-dx, -dy, -1)).to_track_quat("Z", "Y").to_euler(); sc.collection.objects.link(o); NIGHT.append(o)
 area(12, -2.5, 3.27, 2, 3, 40); area(6.9, 2.2, 2.98, 3.5, .15, 28)
 cam = bpy.data.cameras.new("Cam"); co = bpy.data.objects.new("Camera", cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_end = 500
 r_ = sc.render; r_.engine = "CYCLES"; c = sc.cycles; c.device = "CPU"; c.samples = a.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
 c.max_bounces = 7; c.diffuse_bounces = 3; c.glossy_bounces = 4; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6
 r_.resolution_x, r_.resolution_y, r_.resolution_percentage = 1600, 900, a.scale; r_.use_persistent_data = True; r_.image_settings.file_format = "JPEG"; r_.image_settings.quality = 93
+if a.crop: r_.use_border = r_.use_crop_to_border = True; r_.border_min_x, r_.border_max_x, r_.border_min_y, r_.border_max_y = map(float, a.crop.split(','))
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 def setview(n):
     for o in BG: o.hide_render = o.hide_viewport = blocks(o.location.x, o.location.y, n)
     e, t, lens, s_, level, dusk = VIEWS[n]; e, t = Vector(e), Vector(t); co.location = e; cam.lens = lens; d = t-e; cam.shift_y = 0
     if level: h = math.hypot(d.x, d.y); cam.shift_y = (d.z/h)*lens/cam.sensor_width; d.z = 0
-    co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); light(*s_, dusk, n); sc.view_settings.exposure = .8 if dusk else 1.2 if n[:2] >= "20" else .5
+    co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); light(*s_, dusk, n); sc.view_settings.exposure = 1.25 if dusk == 2 else .8 if dusk else .75 if n[:2] >= "20" else .5
 if a.skp:
     for c_ in (HOUSE, SITE, PLANTS): c_.hide_render = True
     K = bpy.data.collections.new("SKP"); sc.collection.children.link(K); obs = []

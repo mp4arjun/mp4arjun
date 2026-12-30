@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 from shapely import affinity
 from PIL import Image, ImageFilter
 from openskp import create
-import geo; from geo import *; import furniture as F
+import geo; from geo import *; import furniture as F; import theme as T_
 OUT, DUMP = sys.argv[1], sys.argv[2]
 # ---------- extra textures
 rs = np.random.default_rng(3)
@@ -25,15 +25,15 @@ Image.fromarray(ramp(cloud(512, 4, 9, 30, 200), (128, 126, 122), (182, 180, 175)
 Image.fromarray(ramp(cloud(256, 64, 128, 200), (40, 44, 54), (66, 72, 86))).save(TX2+'/carpet.jpg', quality=88)
 b = create(); b.set_document_options(length_unit=2, length_precision=0); M = Mats(b); RGB = {}; TEXF = {}
 def tex(n, f, w, h):
-    p = os.path.join(TX2 if f in ('corten', 'concrete', 'carpet') else geo.TX, f+'.jpg'); M.h[n] = b.add_texture_material(n, p, w*IN, h*IN, filename=f+'.jpg'); M.size[n] = (w, h); TEXF[n] = os.path.relpath(p, HERE)
+    p = os.path.join(TX2 if os.path.exists(os.path.join(TX2, f+'.jpg')) else geo.TX, f+'.jpg'); M.h[n] = b.add_texture_material(n, p, w*IN, h*IN, filename=f+'.jpg'); M.size[n] = (w, h); TEXF[n] = os.path.relpath(p, HERE)
 def col(n, c, op=None): M.col(n, c, op); RGB[n] = (c, op)
 for n, f, w, h in [('Teak', 'teak', 1.6, .4), ('Oak', 'oak', 1.6, .4), ('Walnut', 'walnut', 1.6, .4), ('Floor wood', 'floor_wood', 1.6, .8), ('Floor marble', 'floor_marble', 1.2, 1.2), ('Marble white', 'marble_white', 1.5, 1.5), ('Granite', 'granite', .5, .5),
     ('Tile grey', 'tile_grey', .6, .6), ('Tile bath', 'tile_bath', 1.2, 1.2), ('Tile green', 'tile_green', .6, .6), ('Tile blue', 'tile_blue', .6, .6), ('Tile subway', 'tile_subway', .6, .6), ('Athangudi', 'athangudi', .4, .4), ('Laterite', 'laterite', .8, .8), ('Grass', 'grass', 2, 2), ('Paver', 'paver', 1.2, 1.2),
     ('Fabric cream', 'fab_cream', .4, .4), ('Fabric grey', 'fab_grey', .4, .4), ('Fabric green', 'fab_green', .4, .4), ('Fabric blue', 'fab_blue', .4, .4), ('Fabric rust', 'fab_rust', .4, .4), ('Fabric mustard', 'fab_mustard', .4, .4), ('Fabric white', 'fab_white', .4, .4), ('Fabric taupe', 'fab_taupe', .4, .4),
-    ('Leather tan', 'leather', .5, .5), ('Rug A', 'rug_a', 1, 1), ('Art 1', 'art_1', 1, 1), ('Art 2', 'art_2', 1, 1), ('Art 3', 'art_3', 1, 1), ('Corten steel', 'corten', 1.2, 1.2), ('Concrete', 'concrete', 1.5, 1.5), ('Carpet', 'carpet', .8, .8)]: tex(n, f, w, h)
+    ('Leather tan', 'leather', .5, .5), ('Rug A', 'rug_a', 1, 1), ('Art 1', 'art_1', 1, 1), ('Art 2', 'art_2', 1, 1), ('Art 3', 'art_3', 1, 1), ('Corten steel', 'corten', 1.2, 1.2), ('Concrete', 'concrete', 1.5, 1.5), ('Carpet', 'carpet', .8, .8)]+T_.TEX: tex(n, f, w, h)
 for n, c in {'Wall white': (244, 240, 232), 'Wall ceiling': (250, 249, 246), 'Wall sage': (176, 188, 168), 'Wall clay': (216, 186, 164), 'Wall taupe': (202, 190, 174), 'Wall blue': (176, 192, 204), 'Wall theatre': (48, 52, 62), 'Wall exterior': (240, 236, 226), 'Charcoal plaster': (84, 86, 90),
     'Laminate cream': (236, 229, 214), 'Laminate green': (92, 112, 96), 'Black matt': (38, 38, 40), 'Black steel': (28, 28, 30), 'Black gloss': (18, 19, 22), 'Brass': (196, 154, 84), 'Steel': (176, 178, 180), 'Chrome': (208, 210, 213), 'Mirror': (202, 214, 218), 'Ceramic white': (247, 246, 243), 'Ceramic green': (92, 122, 108),
-    'Lamp glow': (255, 226, 170), 'LED warm': (255, 214, 140), 'Leaf': (62, 108, 50), 'Leaf light': (104, 146, 72), 'Bark': (110, 84, 62), 'Soil': (70, 52, 40), 'Label': (40, 44, 48), 'Solar': (22, 30, 58), 'Screen': (226, 230, 236), 'Asphalt': (74, 74, 76)}.items(): col(n, c)
+    'Lamp glow': (255, 226, 170), 'LED warm': (255, 214, 140), 'Leaf': (62, 108, 50), 'Leaf light': (104, 146, 72), 'Bark': (110, 84, 62), 'Soil': (70, 52, 40), 'Label': (40, 44, 48), 'Solar': (22, 30, 58), 'Screen': (226, 230, 236), 'Asphalt': (74, 74, 76), **T_.COL, 'Fabric boucle light': (190, 158, 134), 'Fabric stripe': (214, 206, 192)}.items(): col(n, c)
 col('Glass', (190, 220, 225), .28); col('Water', (70, 120, 118), .75)
 # ---------- tags
 TG = ['Walls', 'Floors', 'Ceiling + lights', 'Doors', 'Windows', 'Curtains', 'Furniture', 'Kitchen + wardrobes', 'Bath fittings', 'Decor']
@@ -42,12 +42,13 @@ L = {n: b.add_layer(n, color=(90+(i*53) % 150, 80+(i*31) % 150, 70+(i*77) % 150)
 W_, FL, CE, DO, WI, CU, FU, KI, BA, DE = range(10); ST, OF, CY, EX, SI, PL, RO, SL, LB = 'Steelwork + pergolas', 'Outdoor furniture', 'Courtyards', 'Exterior finishes', 'Site', 'Trees + plants', 'Roof + parapets', 'FF Slab', 'Room names'
 todo, stats, cache, geos = [], {}, {}, {}
 FP, FZ = 'GF ', .45
+INNER = {'Teak': 'Teak honey', 'Oak': 'Oak veneer', 'Laminate green': 'Laminate teal', 'Laminate cream': 'Laminate ivory', 'Rug A': 'Rug block print', 'Tile subway': 'Tile block print'}  # interior finishes of the theme
 def put(name, tag, x, y, rot, fn, *a, z=0, **k):
-    key = (fn.__name__ if fn.__name__ != '<lambda>' else name, repr(a), repr(sorted(k.items())))
+    key = (fn.__name__ if fn.__name__ != '<lambda>' else name, repr(a), repr(sorted(k.items())), isinstance(tag, int))
     if key not in cache:
         base = name.split('|')[-1].strip(); base = base[0].upper()+base[1:]; nm = base; i = 2
         while nm in stats: nm = f'{base} {i}'; i += 1
-        g = Geo(); fn(g, *a, **k); d = b.add_component_definition(nm)
+        g = Geo(); fn(g, *a, **k); g.f = [t[:2]+(INNER.get(t[2], t[2]),)+t[3:] for t in g.f] if isinstance(tag, int) else g.f; d = b.add_component_definition(nm)
         with d: stats[nm] = g.write(d, M)
         cache[key] = (d, nm); geos[nm] = g
     d, nm = cache[key]; tg = FP+TG[tag] if isinstance(tag, int) else tag
@@ -57,8 +58,8 @@ H = 3.0
 geoj = json.load(open(os.path.join(HERE, '..', 'exterior', 'geometry.json')))
 RG = dict(living=(.2, .2, 4.2, 4.5), stair=(.2, 4.7, 4.2, 6.7), kitchen=(.2, 6.9, 4.2, 10.36), store=(.2, 10.56, 1.5, 12.4), work=(1.6, 10.56, 4.2, 12.4), dining=(4.4, 3.2, 9.4, 8.5), bed2=(9.6, .2, 13.6, 4.2), wash=(9.6, 4.4, 10.9, 5.85), bath2=(11, 4.4, 13.6, 5.85), dress1=(9.6, 5.95, 11.2, 7.4), bath1=(11.3, 5.95, 13.6, 7.4), suite=(9.6, 7.5, 13.6, 12.4))
 RF = dict(bed3=(.2, .2, 4.2, 2.9), bed3b=(2.7, 2.9, 4.2, 4.5), bath3=(.2, 3.0, 2.6, 4.5), stairF=(.2, 4.7, 4.2, 6.7), theatre=(.2, 6.9, 4.2, 10.36), lounge=(4.4, 3.2, 9.4, 6.725), bed4=(9.6, .2, 13.6, 4.2), dress4=(9.6, 4.4, 10.9, 5.85), bath4=(11, 4.4, 13.6, 5.85))
-WM = dict(bath1='Tile bath', bath2='Tile green', bath3='Tile blue', bath4='Tile bath', wash='Tile green', theatre='Wall theatre', bed2='Wall sage', suite='Wall taupe', bed3='Wall blue', bed3b='Wall blue', bed4='Wall clay')
-FM = dict(living='Floor marble', stair='Floor marble', dining='Floor marble', kitchen='Tile grey', store='Tile grey', work='Tile grey', bed2='Floor wood', suite='Floor wood', dress1='Floor wood', bath1='Tile grey', bath2='Tile grey', wash='Tile grey', bed3='Floor wood', bed3b='Floor wood', bath3='Tile grey', theatre='Carpet', lounge='Floor wood', bed4='Floor wood', dress4='Floor wood', bath4='Tile grey')
+WM = dict(bath1='Tile bath', bath2='Tile green', bath3='Tile blue', bath4='Tile bath', wash='Tile green', theatre='Wall oxide', bed2='Grasscloth', suite='Grasscloth', bed3='Check wall', bed3b='Check wall', bed4='Limewash', stair='Limewash', stairF='Limewash', lounge='Limewash')
+FM = dict(living='Floor greige', stair='Floor greige', dining='Floor greige', kitchen='Tile grey', store='Tile grey', work='Tile grey', bed2='Floor greige', suite='Floor greige', dress1='Floor greige', bath1='Tile grey', bath2='Tile grey', wash='Tile grey', bed3='Floor greige', bed3b='Floor greige', bath3='Tile grey', theatre='Carpet', lounge='Floor greige', bed4='Floor greige', dress4='Floor greige', bath4='Tile grey')
 def zr(t, k, x0, y0):
     if t == 'gap' or t in ('D1', 'SD1', 'SD2', 'FG'): return 0, 2.4
     if t[0] == 'D': return 0, 2.1
@@ -93,8 +94,8 @@ def shellwalls(g, k):
             g.face(to3(p.exterior), mat, holes=[to3(h) for h in p.interiors])
 def floors(g, k):
     grp = {}; rooms = RG if k == 'G' else RF; hole = B(.2, 4.7, 3.15, 6.7)
-    for n, v in rooms.items(): grp.setdefault(FM.get(n, 'Floor marble'), []).append(B(*v).difference(hole) if n == 'stairF' else B(*v))
-    if k == 'G': foy = B(5.7, 3.5, 8.1, 5.3); grp['Floor marble'] = [p.difference(foy) for p in grp['Floor marble']]; grp['Athangudi'] = [foy]
+    for n, v in rooms.items(): grp.setdefault(FM.get(n, 'Floor greige'), []).append(B(*v).difference(hole) if n == 'stairF' else B(*v))
+    if k == 'G': foy = B(5.7, 3.5, 8.1, 5.3); grp['Floor greige'] = [p.difference(foy) for p in grp['Floor greige']]; grp['Athangudi'] = [foy]
     used = unary_union([q for v in grp.values() for q in v]); grp['Granite'] = [unary_union([B(*[c/1000 for c in i[1:5]]) for i in geoj[k]['items'] if zr(i[0], k, i[1]/1000, i[2]/1000)[0] == 0]).difference(used)]
     for m, v in grp.items():
         u = unary_union(v)
@@ -136,6 +137,7 @@ def ceiling(g, r, style):
     if style == 'flat':
         g.prism(room, 2.78, 2.80, 'Wall ceiling'); big = (x1-x0)*(y1-y0) > 5
         for x, y in ([((x0+x1)/2+i*(x1-x0)*.28, (y0+y1)/2+j*(y1-y0)*.25) for i in (-1, 1) for j in (-1, 1)] if big else [((x0+x1)/2, (y0+y1)/2)]): g.cyl(x, y, 2.772, 2.7795, .055, 'LED warm', 18)
+        if big: g.prism(room.difference(room.buffer(-.05, join_style=2)), 2.755, 2.7795, 'Teak')
         return
     if style == 'theatre':
         g.prism(room, 2.78, 2.80, 'Black matt'); r_ = np.random.default_rng(5)
@@ -143,8 +145,7 @@ def ceiling(g, r, style):
         inn = B(x0+.35, y0+.35, x1-.35, y1-.35); g.prism(room.difference(inn), 2.62, 2.70, 'Black matt'); g.prism(inn.buffer(.10, join_style=2).difference(inn.buffer(.05, join_style=2)), 2.7005, 2.72, 'LED warm'); return
     o = .5; inn = B(x0+o, y0+o, x1-o, y1-o); g.prism(room.difference(inn), CD, CD+.06, 'Wall ceiling'); g.prism(room, H-.03, H-.01, 'Wall ceiling')
     if style in ('wood', 'steel'):
-        n = round((y1-y0-2*o)/.42); q = (y1-y0-2*o)/n
-        for i in range(n): yy = y0+o+(i+.5)*q; g.box(x0+o+.1, yy-.04, H-.13, x1-o-.1, yy+.04, H-.0305, 'Teak')
+        with g.push(tr((x0+x1)/2, (y0+y1)/2, H-.03)): T_.coffer(g, x1-x0-2*o-.30, y1-y0-2*o-.30)
     g.prism(inn.buffer(.10, join_style=2).difference(inn.buffer(.05, join_style=2)), CD+.0605, CD+.08, 'LED warm'); g.prism(inn.buffer(.02, join_style=2).difference(inn), CD-.012, CD-.0005, 'Black steel' if style == 'steel' else 'Teak')
     for yy in (y0+o/2, y1-o/2):
         n = max(2, round((x1-x0-o)/1.1))
@@ -162,7 +163,7 @@ def stair(g):
     flight(4.7, 5.65, 3.15, -1, 0); g.box(.2, 4.7, 9*r-.05, 1.15, 6.7, 9*r, 'Teak'); g.box(.2, 4.7, 9*r-.2, 1.15, 6.7, 9*r-.0505, 'Black steel'); flight(5.75, 6.7, 1.15, 1, 9*r)
     for y, x0, s, z0 in ((5.67, 3.05, -1, r), (5.73, 1.25, 1, 10*r)):
         for i in range(8): x = x0+s*i*t; g.box(x-.012, y-.006, z0+i*r, x+.012, y+.006, z0+i*r+.9, 'Black steel')
-        g.rod((x0, y, z0+.9), (x0+s*7*t, y, z0+7*r+.9), .025, 'Teak', 10)
+        g.rod((x0, y, z0+.9), (x0+s*7*t, y, z0+7*r+.9), .036, 'Teak', 14)
         for q in (.3, .6): g.rod((x0, y, z0+q), (x0+s*7*t, y, z0+7*r+q), .007, 'Steel', 6)
 def guard(g):
     for y in (4.74, 5.15, 5.62): g.box(3.17, y-.02, 0, 3.21, y+.02, .95, 'Black steel')
@@ -208,52 +209,91 @@ put('Stair|steel and teak staircase', FU, 0, 0, 0, stair)
 def bedroom(n, x, y, rot, d, t, hb, w, s):
     put(n+'|bed', FU, x, y, rot, F.bed, w, 2.0, d, t, 'Teak', hb)
     for q in (-s, s): put(n+'|nightstand', FU, x+(q if rot in (N, S) else 0), y+(q if rot in (E, WW) else 0), rot, F.nightstand, .42, .38)
-# living
-put('Living|2.0 m sofa', FU, 2.3, .48, S, F.sofa, 2.1, .88, 3, 'Fabric grey', ('Fabric rust', 'Fabric mustard')); put('Living|1.8 m sofa', FU, .33, 2.55, WW, F.sofa, 1.75, .86, 2, 'Fabric green', ('Fabric cream', 'Fabric mustard'))
+def skirting(g, k):
+    """black skirting on every wall, cut at openings that reach the floor"""
+    its = [([c/1000 for c in i[1:5]], zr(i[0], k, i[1]/1000, i[2]/1000)) for i in geoj[k]['items']]
+    for n, (x0, y0, x1, y1) in (RG if k == 'G' else RF).items():
+        if n[:4] in ('bath', 'wash', 'thea') or n == 'stairF' or n == 'store': continue
+        for ax, pos, lo, hi, s in ((1, y0, x0, x1, 1), (1, y1, x0, x1, -1), (0, x0, y0, y1, 1), (0, x1, y0, y1, -1)):
+            seg = B(lo, 0, hi, 1)
+            for r, (z0, _) in its:
+                if z0 == 0 and r[ax]-.03 <= pos <= r[ax+2]+.03: seg = seg.difference(B(r[1-ax], -1, r[3-ax], 2))
+            if n in ('bed3', 'bed3b') and ax == 1 and abs(pos-2.9) < .01: seg = seg.difference(B(2.7, -1, 4.2, 2))
+            for q in getattr(seg, 'geoms', [seg]):
+                if q.is_empty: continue
+                a, _, c, _ = q.bounds; e = sorted((pos+s*.0005, pos+s*.014)); g.box(*((a, e[0], .0005, c, e[1], .09) if ax == 1 else (e[0], a, .0005, e[1], c, .09)), 'Black matt')
+FP, FZ = 'GF ', .45
+put('Skirting', DE, 0, 0, 0, skirting, 'G')
+# living: veneer wall with medallions and a turned post
+put('Living|2.0 m sofa', FU, 2.3, .48, S, F.sofa, 2.1, .88, 3, 'Fabric cream', ('Fabric rust', 'Fabric leaf green'), 'Teak'); put('Living|swivel chair', FU, .78, 1.95, 62, T_.swivel); put('Living|swivel chair', FU, .78, 3.05, 100, T_.swivel)
 put('Living|rug', DE, 2.35, 2.35, 0, F.rug, 2.6, 1.9, 'Rug A'); put('Living|coffee table', FU, 2.4, 2.35, 0, F.coffee_rect, 1.1, .65)
-put('Living|slat wall', FU, 2.1, 4.5, N, F.slat_panel, 2.7, 2.6); put('Living|TV console', FU, 2.1, 4.445, N, F.tv_console, 2.2, .36); put('Living|TV', FU, 2.1, 4.445, N, F.tv, 1.45, .95)
-put('Living|floor lamp', DE, .52, .55, 0, F.lamp_floor); put('Living|plant', DE, .5, 4.05, 0, F.plant, 1.35, 4); put('Living|chandelier', CE, 2.2, 2.35, 0, F.chandelier, .55, z=2.87); put('Living|curtain south', CU, 2.2, .33, S, F.curtains, 2.4, 2.5, 'Fabric cream', .16); put('Living|curtain court', CU, 4.09, 1.6, E, F.curtains, 2.0, 2.5, 'Fabric cream', .14)
-put('Living|art', DE, .2, 3.75, WW, F.art, .5, .7, 'Art 1', z=1.6)
-# foyer + dining
-put('Foyer|rug', DE, 6.9, 4.4, 0, F.rug, 1.8, 1.2, 'Rug A'); put('Foyer|lantern', CE, 6.9, 4.4, 0, F.pendant, .6, 'cane', .24, z=2.97); put('Foyer|shoe bench', FU, 8.5, 3.24, S, F.shoe_bench, .9); put('Foyer|plant', DE, 4.95, 3.55, 0, F.plant, 1.3, 9, 'Brass')
+put('Living|veneer wall', FU, 2.2, 4.5, N, T_.veneer, 3.99, 2.71, (), (.62, 2.12), 9, 4); put('Living|TV console', FU, 1.5, 4.445, N, F.tv_console, 2.0, .36); put('Living|TV', FU, 1.5, 4.468, N, F.tv, 1.45, .95)
+put('Living|line art medallions', DE, 0, 4.473, N, T_.medallions, (2.62, 3.0, 3.72), 1.30, .33); put('Living|turned post', DE, 3.36, 4.473, N, T_.totem, 2.71)
+put('Living|floor lamp', DE, .52, .55, 0, F.lamp_floor); put('Living|plant', DE, .5, 4.05, 0, F.plant, 1.25, 4); put('Living|wire lanterns', CE, 2.2, 2.35, 0, T_.cluster, ((-.42, .1, .18, 1), (.02, -.12, .42, 1), (.42, .14, .26, 1)), z=2.93)
+put('Living|curtain south', CU, 2.2, .33, S, F.curtains, 2.4, 2.5, 'Fabric cream', .16); put('Living|curtain court', CU, 4.09, 1.6, E, F.curtains, 2.0, 2.5, 'Fabric cream', .14)
+put('Living|temple border cloth', DE, .2, 3.85, WW, T_.framed, 1.0, .30, 'Textile temple', z=1.65)
+# foyer + dining, gold lotus pooja
+put('Foyer|rug', DE, 6.9, 4.4, 0, F.rug, 1.8, 1.2, 'Rug A'); put('Foyer|lantern', CE, 6.9, 4.2, 0, T_.cluster, ((0, 0, .12, 2),), z=2.93); put('Foyer|shoe bench', FU, 8.5, 3.24, S, F.shoe_bench, .9); put('Foyer|plant', DE, 4.95, 3.55, 0, F.plant, 1.3, 9, 'Brass')
 put('Dining|table 1.8 x 0.9', FU, 6.8, 7.05, 0, F.dining_table, 1.8, .9)
 for x in (6.2, 6.8, 7.4):
-    put('Dining|chair', FU, x, 7.86, 0, F.chair, 'Leather tan'); put('Dining|chair', FU, x, 6.24, 180, F.chair, 'Leather tan'); put('Dining|plate', DE, x, 7.32, 180, F.plate, z=.75); put('Dining|plate', DE, x, 6.78, 0, F.plate, z=.75); put('Dining|cage pendant', CE, x, 7.05, 0, cage, 1.15, z=2.87)
-put('Pooja|mandir', FU, 9.4, 6.6, E, F.mandir, 1.2, .45); put('Dining|curtain', CU, 6.9, 8.39, N, F.curtains, 3.7, 2.5, 'Fabric taupe', .1)
-put('Wash|vanity', BA, 9.93, 5.85, N, F.vanity, .5, .4)
+    put('Dining|chair', FU, x, 7.86, 0, F.chair, 'Leather tan'); put('Dining|chair', FU, x, 6.24, 180, F.chair, 'Leather tan'); put('Dining|plate', DE, x, 7.32, 180, F.plate, z=.75); put('Dining|plate', DE, x, 6.78, 0, F.plate, z=.75)
+put('Dining|wire lanterns', CE, 6.8, 7.05, 0, T_.cluster, ((-.6, 0, .62, 1), (0, 0, .78, 1), (.6, 0, .62, 1)), z=2.93)
+put('Pooja|gold lotus wall with teak and brass shrine', FU, 9.4, 6.64, E, T_.pooja); put('Dining|curtain', CU, 6.9, 8.39, N, F.curtains, 3.7, 2.5, 'Fabric cream', .1)
+put('Wash|vanity', BA, 9.93, 5.85, N, F.vanity, .5, .4, 'Teak', False); put('Wash|arch mirror', BA, 9.93, 5.85, N, T_.archmirror, .46, .8)
+# staircase: limewash wall, framed cloths, carved bracket, lantern cluster over the landing
+put('Stair|limewash grooves', DE, 2.2, 6.7, N, T_.limegrid, 3.99, .1, 2.74, (-1.2, -.7, .55, .95, 1.5), (.62, 2.1)); put('Stair|limewash grooves', DE, 1.7, 6.7, N, T_.limegrid, 2.99, 3.6, 5.90, (-.9, -.45, .55, .9), (3.75, 5.4))
+put('Stair|cloth, brass and carved teak gallery', DE, 1.62, 6.7, N, T_.gallery, z=4.62)
+put('Stair|line art medallions', DE, 0, 6.7, N, T_.medallions, (3.05, 3.42, 3.79), 1.40, .32, 3)
+put('Stair|lantern cluster', CE, .66, 5.6, 0, T_.cluster, ((0, .12, .45, 3), (.30, -.18, .85, 2), (-.14, -.42, .25, 1), (.34, .30, .3, 1)), z=5.92)
 # kitchen
 put('Kitchen|sink counter', KI, .2, 7.75, WW, F.base_run, 2.61, sink=1.25)
 def hobrun(g): F.base_run(g, 2.33, hob=1.13)
-put('Kitchen|hob counter', KI, .82, 10.36, 0, hobrun); put('Kitchen|hood', KI, 1.95, 10.36, 0, F.hood); put('Kitchen|upper cabinets', KI, .2, 10.36, 0, F.upper_run, 1.3); put('Kitchen|upper cabinets', KI, 2.4, 10.36, 0, F.upper_run, .78); put('Kitchen|tile splashback', KI, .2, 10.3595, 0, splash, 2.98, .9, 1.49)
+put('Kitchen|hob counter', KI, .82, 10.36, 0, hobrun); put('Kitchen|hood', KI, 1.95, 10.36, 0, F.hood); put('Kitchen|upper cabinets', KI, .2, 10.36, 0, F.upper_run, 1.3); put('Kitchen|upper cabinets', KI, 2.4, 10.36, 0, F.upper_run, .78); put('Kitchen|block print splashback', KI, .2, 10.3595, 0, splash, 2.98, .9, 1.49)
 put('Kitchen|fridge', KI, .2, 7.35, WW, F.fridge); put('Kitchen|island', KI, 2.55, 8.35, 0, F.island, 1.5, .7)
 for x in (2.05, 2.55, 3.05): put('Kitchen|stool', FU, x, 7.68, 0, F.stool)
-for x in (2.15, 2.95): put('Kitchen|cage pendant', CE, x, 8.3, 0, cage, .85, z=2.77)
+put('Kitchen|wire lanterns', CE, 2.55, 8.3, 0, T_.cluster, ((-.42, 0, .42, 1), (.42, 0, .42, 1)), z=2.77)
 put('Work area|counter', KI, 1.62, 12.4, 0, F.base_run, 1.45, .55, sink=.75); put('Work area|washer', KI, 2.4, 10.57, S, F.washer); put('Store|shelves', KI, .85, 12.4, N, F.shelves, 1.2, .35)
-# bedroom 2, suite
-bedroom('Bedroom 2', 12.15, .2, S, 'Fabric green', 'Fabric mustard', 'Fabric cream', 1.5, 1.05); put('Bedroom 2|rug', DE, 12.15, 1.7, 0, F.rug, 2.3, 1.6, 'Rug A'); put('Bedroom 2|wardrobe', KI, 12.8, 4.2, N, F.wardrobe, 1.55, .52); put('Bedroom 2|desk', FU, 9.6, 1.45, WW, F.desk, 1.2, .55); put('Bedroom 2|chair', FU, 10.62, 1.5, E, F.chair, 'Fabric green'); put('Bedroom 2|fan', CE, 11.7, 2.2, 0, F.fan, .3, z=2.97); put('Bedroom 2|blind', CU, 13.6, 1.95, E, F.blind, 1.5, 1.72, 2.14); put('Bedroom 2|art', DE, 12.15, .2, S, F.art, .9, .6, 'Art 2', z=1.7); put('Bedroom 2|AC', DE, 10.3, .2, S, F.ac)
-put('Suite|headboard panelling', FU, 12.2, 7.5, S, panelling, 2.76, 2.6, 'Walnut', 7); bedroom('Suite', 12.2, 7.535, S, 'Fabric taupe', 'Fabric rust', 'Fabric cream', 1.8, 1.17); put('Suite|rug', DE, 12.1, 9.2, 0, F.rug, 2.7, 2.0, 'Rug A')
-put('Suite|armchair', FU, 10.25, 12.05, 25, F.armchair, 'Leather tan'); put('Suite|armchair', FU, 11.75, 12.05, -25, F.armchair, 'Leather tan'); put('Suite|side table', FU, 11.0, 11.75, 0, F.side_table); put('Suite|floor lamp', DE, 13.25, 12.05, 0, F.lamp_floor); put('Suite|curtain court', CU, 9.71, 10.3, WW, F.curtains, 2.1, 2.5, 'Fabric cream', .16); put('Suite|curtain garden', CU, 11.6, 12.29, N, F.curtains, 1.8, 2.5, 'Fabric cream', .16); put('Suite|blind', CU, 13.6, 10.6, E, F.blind, 1.8, 1.72, 2.14); put('Suite|fan', CE, 11.6, 10, 0, F.fan, .3, z=2.87)
+# bedroom 2: cusped arches with peacock
+put('Bedroom 2|arched mouldings', DE, 12.12, .2, S, T_.jharokha); put('Bedroom 2|bed', FU, 12.12, .235, S, T_.bed2)
+for q in (-1.12, 1.12): put('Bedroom 2|bedside', FU, 12.12+q, .235, S, T_.floatstand, .36)
+put('Bedroom 2|rug', DE, 12.15, 1.8, 0, F.rug, 2.3, 1.6, 'Rug A'); put('Bedroom 2|wardrobe', KI, 12.8, 4.2, N, F.wardrobe, 1.55, .52); put('Bedroom 2|desk', FU, 9.6, 1.45, WW, F.desk, 1.2, .55); put('Bedroom 2|chair', FU, 10.62, 1.5, E, F.chair, 'Fabric cream'); put('Bedroom 2|fan', CE, 11.7, 2.2, 0, F.fan, .3, z=2.97); put('Bedroom 2|blind', CU, 13.6, 1.95, E, F.blind, 1.5, 1.72, 2.14); put('Bedroom 2|AC', DE, 10.2, .2, S, F.ac)
+# suite: mural wall
+put('Suite|mural, moulding and arched mirror', FU, 12.21, 7.5, S, T_.suite_wall); put('Suite|bed', FU, 12.56, 7.52, S, T_.suite_bed)
+put('Suite|marble pedestal table', FU, 11.34, 7.86, 180, T_.pedestal); put('Suite|rug', DE, 12.3, 9.35, 0, F.rug, 2.4, 1.9, 'Rug A')
+put('Suite|swivel chair', FU, 11.95, 11.72, -15, T_.swivel); put('Suite|side table', FU, 11.15, 11.88, 0, T_.pedestal); put('Suite|swivel chair', FU, 10.35, 11.72, 20, T_.swivel); put('Suite|floor lamp', DE, 13.25, 12.05, 0, F.lamp_floor)
+put('Suite|curtain court', CU, 9.71, 10.3, WW, F.curtains, 2.1, 2.5, 'Fabric cream', .16); put('Suite|curtain garden', CU, 11.6, 12.29, N, F.curtains, 1.8, 2.5, 'Fabric cream', .16); put('Suite|blind', CU, 13.6, 10.6, E, F.blind, 1.8, 1.72, 2.14); put('Suite|fan', CE, 11.6, 10, 0, F.fan, .3, z=2.87)
 put('Dress 1|wardrobe', KI, 10.4, 5.95, S, F.wardrobe, 1.55, .52)
 for n, x, y, r in (('Bath 2', 13.6, 5.125, E), ('Bath 1', 13.6, 6.675, E)): put(n+'|shower', BA, x, y, r, F.shower, 1.42, .92)
-put('Bath 2|WC', BA, 12.35, 5.85, N, F.wc); put('Bath 2|vanity', BA, 12.2, 4.4, S, F.vanity, .55, .36); put('Bath 1|WC', BA, 12.35, 5.95, S, F.wc); put('Bath 1|vanity', BA, 12.2, 7.4, N, F.vanity, .55, .36); put('Bath 1|towel', BA, 11.65, 5.95, S, F.towel)
+put('Bath 2|WC', BA, 12.35, 5.85, N, F.wc); put('Bath 2|vanity', BA, 12.2, 4.4, S, F.vanity, .55, .36, 'Teak', False); put('Bath 1|WC', BA, 12.35, 5.95, S, F.wc); put('Bath 1|vanity', BA, 12.2, 7.4, N, F.vanity, .55, .36, 'Teak', False); put('Bath 1|towel', BA, 11.65, 5.95, S, F.towel)
+put('Bath 2|arch mirror', BA, 12.2, 4.4, S, T_.archmirror); put('Bath 1|arch mirror', BA, 12.2, 7.4, N, T_.archmirror)
 # ================= FIRST FLOOR =================
 FP, FZ = 'FF ', 3.6
-put('Walls', W_, 0, 0, 0, shellwalls, 'F'); put('Floor finishes', FL, 0, 0, 0, floors, 'F'); openings('F')
+put('Walls', W_, 0, 0, 0, shellwalls, 'F'); put('Floor finishes', FL, 0, 0, 0, floors, 'F'); openings('F'); put('Skirting', DE, 0, 0, 0, skirting, 'F')
 for k, r in RF.items():
     if k != 'bed3b': put('Ceiling|'+k, CE, 0, 0, 0, ceiling, r, STY.get(k, 'flat'))
 put('Ceiling|bed3 entry', CE, 0, 0, 0, ceiling, RF['bed3b'], 'flat'); put('Stair|steel guard rail', FU, 0, 0, 0, guard)
 # theatre
 for x in (.72, 1.6, 2.48): put('Theatre|recliner', FU, x, 7.25, S, recliner)
-put('Theatre|screen and speakers', FU, 2.2, 10.36, N, screen); put('Theatre|acoustic wall', FU, 4.2, 8.95, E, acoustic, 2.5, 2.1, ('Fabric blue', 'Fabric grey', 'Fabric taupe')); put('Theatre|acoustic wall', FU, .2, 7.55, WW, acoustic, 1.0, 2.1, ('Fabric blue', 'Fabric grey', 'Fabric taupe')); put('Theatre|projector', CE, 2.2, 7.6, S, projector, z=2.77); put('Theatre|blackout curtain', CU, .31, 9.0, WW, F.curtains, 1.2, 2.5, 'Fabric blue', .56)
-for x in (1.2, 2.9): put('Theatre|pouf', FU, x, 9.35, 0, F.pouf, 'Fabric rust')
-# lounge
-put('Lounge|sofa', FU, 6.9, 3.42, S, F.sofa, 2.2, .88, 3, 'Fabric rust', ('Fabric cream', 'Fabric mustard')); put('Lounge|rug', DE, 6.9, 4.85, 0, F.rug, 2.6, 1.8, 'Rug A'); put('Lounge|coffee table', FU, 6.9, 4.95, 0, F.coffee_round, .45); put('Lounge|armchair', FU, 5.35, 5.35, 60, F.armchair, 'Leather tan'); put('Lounge|pipe shelves', FU, 4.4, 3.95, WW, pipe_shelf, 1.25)
-put('Lounge|study desk', FU, 9.4, 5.45, E, F.desk, 1.6, .55); put('Lounge|study chair', FU, 8.42, 5.45, WW, F.chair, 'Leather tan'); put('Lounge|cage pendant', CE, 6.9, 4.95, 0, cage, .7, .2, z=2.87); put('Lounge|curtain front', CU, 6.9, 3.33, S, F.curtains, 2.4, 2.5, 'Fabric cream', .16); put('Lounge|curtain balcony', CU, 6.9, 6.61, N, F.curtains, 3.7, 2.5, 'Fabric cream', .1)
-# bedroom 3, 4
-bedroom('Bedroom 3', .2, 1.5, WW, 'Fabric blue', 'Fabric cream', 'Fabric grey', 1.5, 1.03); put('Bedroom 3|rug', DE, 1.6, 1.5, 90, F.rug, 2.2, 1.6, 'Rug A'); put('Bedroom 3|wardrobe', KI, 4.2, 2.8, E, F.wardrobe, 1.4, .52); put('Bedroom 3|curtain', CU, 2.2, .31, S, F.curtains, 2.4, 2.5, 'Fabric grey', .14); put('Bedroom 3|fan', CE, 2.2, 1.5, 0, F.fan, .3, z=2.97); put('Bedroom 3|art', DE, .2, 1.5, WW, F.art, .9, .6, 'Art 3', z=1.7)
-bedroom('Bedroom 4', 9.6, 1.6, WW, 'Fabric rust', 'Fabric cream', 'Fabric taupe', 1.5, 1.05); put('Bedroom 4|rug', DE, 11.0, 1.6, 90, F.rug, 2.3, 1.6, 'Rug A'); put('Bedroom 4|TV console', FU, 12.8, 4.2, N, F.tv_console, 1.4, .34); put('Bedroom 4|TV', FU, 12.8, 4.2, N, F.tv, 1.15, 1.0); put('Bedroom 4|armchair', FU, 13.05, 1.35, -75, F.armchair, 'Fabric cream'); put('Bedroom 4|curtain terrace', CU, 12.0, .31, S, F.curtains, 2.0, 2.5, 'Fabric cream', .14); put('Bedroom 4|blind', CU, 13.6, 1.95, E, F.blind, 1.5, 2.02, 2.44); put('Bedroom 4|fan', CE, 11.6, 2.2, 0, F.fan, .3, z=2.97); put('Bedroom 4|art', DE, 9.6, 1.6, WW, F.art, .9, .6, 'Art 1', z=1.7)
-put('Dress 4|wardrobe', KI, 10.25, 5.85, N, F.wardrobe, 1.26, .52); put('Bath 4|shower', BA, 13.6, 5.125, E, F.shower, 1.42, .92); put('Bath 4|WC', BA, 12.35, 5.85, N, F.wc); put('Bath 4|vanity', BA, 12.2, 4.4, S, F.vanity, .55, .36)
-put('Bath 3|shower', BA, .2, 3.75, WW, F.shower, 1.46, .78); put('Bath 3|WC', BA, 1.3, 3.0, S, F.wc); put('Bath 3|vanity', BA, 1.95, 3.0, S, F.vanity, .6, .42)
+AC = ('Fabric navy', 'Fabric rust', 'Fabric ink check')
+put('Theatre|screen and speakers', FU, 2.2, 10.36, N, screen); put('Theatre|acoustic wall', FU, 4.2, 8.95, E, acoustic, 2.5, 2.1, AC); put('Theatre|acoustic wall', FU, .2, 7.55, WW, acoustic, 1.0, 2.1, AC); put('Theatre|projector', CE, 2.2, 7.6, S, projector, z=2.77); put('Theatre|blackout curtain', CU, .31, 9.0, WW, F.curtains, 1.2, 2.5, 'Fabric rust', .56)
+for x in (1.2, 2.9): put('Theatre|pouf', FU, x, 9.35, 0, F.pouf, 'Fabric boucle')
+for x in (.36, 4.04): put('Theatre|turned post', DE, x, 10.36, N, T_.totem, 2.6, .055)
+# lounge: veneer wall with the door hidden in it
+put('Lounge|veneer wall', FU, 9.4, 4.9625, E, T_.veneer, 3.52, 2.71, ((.8125, 1.7125, 2.1),), (.62, 2.1), 8, 6)
+put('Lounge|turned post', DE, 9.373, 4.42, E, T_.totem, 2.71); put('Lounge|line art medallions', DE, 9.373, 0, E, T_.medallions, (-4.86, -5.22, -5.58, -5.94), 1.55, .32, 0)
+put('Lounge|sofa', FU, 6.9, 3.42, S, F.sofa, 2.2, .88, 3, 'Fabric leaf green', ('Fabric cream', 'Fabric rust'), 'Teak'); put('Lounge|rug', DE, 6.9, 4.85, 0, F.rug, 2.6, 1.8, 'Rug A'); put('Lounge|coffee table', FU, 6.9, 4.95, 0, F.coffee_round, .45); put('Lounge|swivel chair', FU, 5.45, 5.05, 75, T_.swivel); put('Lounge|pipe shelves', FU, 4.4, 3.95, WW, pipe_shelf, 1.25)
+put('Lounge|study desk', FU, 9.365, 5.45, E, F.desk, 1.6, .55); put('Lounge|study chair', FU, 8.42, 5.45, WW, F.chair, 'Fabric cream'); put('Lounge|wire lanterns', CE, 6.9, 4.95, 0, T_.cluster, ((-.35, .1, .15, 1), (.1, -.15, .35, 1), (.42, .2, .2, 1)), z=2.93); put('Lounge|curtain front', CU, 6.9, 3.33, S, F.curtains, 2.4, 2.5, 'Fabric cream', .16); put('Lounge|curtain balcony', CU, 6.9, 6.61, N, F.curtains, 3.7, 2.5, 'Fabric cream', .1)
+# bedroom 3: check wallpaper, denim, bobbin rail, illustrated blind
+put('Bedroom 3|bobbin rail', FU, .2, 1.55, WW, T_.kids_wall, 2.68); put('Bedroom 3|bed', FU, .2, 1.55, WW, T_.bed3)
+for q in (-1.12, 1.12): put('Bedroom 3|bedside', FU, .2, 1.55+q, WW, T_.floatstand, .32)
+put('Bedroom 3|rug', DE, 2.0, 1.85, 0, T_.roundrug, .95); put('Bedroom 3|wardrobe', KI, 4.2, 2.8, E, F.wardrobe, 1.4, .52, 2.4, 'Laminate green', 'Laminate green', False)
+put('Bedroom 3|teak window casing', CU, 2.2, .2, S, T_.casing, 2.4, .9, 2.4); put('Bedroom 3|illustrated blind', CU, 1.62, .235, S, T_.kidblind, 1.14, 1.10, 2.40); put('Bedroom 3|plain blind', CU, 2.80, .235, S, F.blind, 1.14, 2.02, 2.40); put('Bedroom 3|fan', CE, 2.2, 1.5, 0, F.fan, .3, z=2.97)
+# bedroom 4: gold lotus wall
+put('Bedroom 4|gold lotus wall', DE, 9.6, 1.62, WW, T_.goldwall, 2.72, 1.72, 'Gold lotus wide', z=.80); put('Bedroom 4|bed', FU, 9.6, 1.62, WW, T_.bed4)
+for q in (-1.18, 1.18): put('Bedroom 4|bedside', FU, 9.6, 1.62+q, WW, T_.floatstand, .36)
+put('Bedroom 4|rug', DE, 11.1, 1.62, 90, F.rug, 2.3, 1.6, 'Rug A'); put('Bedroom 4|TV console', FU, 12.8, 4.2, N, F.tv_console, 1.4, .34); put('Bedroom 4|TV', FU, 12.8, 4.2, N, F.tv, 1.15, 1.0); put('Bedroom 4|swivel chair', FU, 12.95, 1.05, -75, T_.swivel); put('Bedroom 4|curtain terrace', CU, 12.0, .31, S, F.curtains, 2.0, 2.5, 'Fabric cream', .14); put('Bedroom 4|blind', CU, 13.6, 1.95, E, F.blind, 1.5, 2.02, 2.44); put('Bedroom 4|fan', CE, 11.6, 2.2, 0, F.fan, .3, z=2.97)
+put('Dress 4|wardrobe', KI, 10.25, 5.85, N, F.wardrobe, 1.26, .52); put('Bath 4|shower', BA, 13.6, 5.125, E, F.shower, 1.42, .92); put('Bath 4|WC', BA, 12.35, 5.85, N, F.wc); put('Bath 4|vanity', BA, 12.2, 4.4, S, F.vanity, .55, .36, 'Teak', False); put('Bath 4|arch mirror', BA, 12.2, 4.4, S, T_.archmirror)
+put('Bath 3|shower', BA, .2, 3.75, WW, F.shower, 1.46, .78); put('Bath 3|WC', BA, 1.3, 3.0, S, F.wc); put('Bath 3|vanity', BA, 1.95, 3.0, S, F.vanity, .6, .42, 'Teak', False); put('Bath 3|arch mirror', BA, 1.95, 3.0, S, T_.archmirror)
 # ================= STEELWORK, PERGOLAS, COURTYARDS =================
 BS, CT = 'Black steel', 'Corten steel'
 def ibeam(g, p, q, z0, h=.15, w=.10, m=BS):
@@ -411,7 +451,7 @@ def finishes(g):
     rail(10.2, -5.0, 10.2, -.02); rail(10.23, -5.0, 13.77, -5.0); rail(13.8, -5.0, 13.8, -.62); rail(4.4, 8.63, 9.4, 8.63)
 put('Cladding, frames, shades and railings', EX, 0, 0, 0, finishes)
 def sconce(g): g.box(-.05, -.02, -.05, .05, 0, .05, BS); g.box(-.06, -.14, -.08, .06, -.0205, .08, BS, top='LED warm')
-for x, y, z, r in [(.45, -.04, 2.35, 0), (3.9, 0, 2.35, 0), (6.1, 2.985, 2.3, 0), (7.7, 2.985, 2.3, 0), (9.8, 0, 2.3, 0), (11.3, 0, 2.2, 0), (12.8, 0, 2.2, 0), (10.35, -5, 2.1, 0), (13.65, -5, 2.1, 0), (.5, 0, 5.3, 0), (10.4, 0, 5.4, 0), (5.1, 2.985, 5.3, 0), (8.7, 2.985, 5.3, 0), (-.04, 4.85, 2.35, E), (-.04, 6.55, 2.35, E), (-.04, 4.85, 5.3, E), (-.04, 6.55, 5.3, E), (0, 7.5, 2.35, E), (0, 2.2, 5.3, E), (13.8, .7, 2.35, WW), (13.8, 3.3, 2.35, WW), (13.84, 7.2, 2.35, WW), (13.8, 9.0, 2.35, WW), (13.8, .7, 5.3, WW), (9.95, 12.64, 2.35, S), (13.1, 12.6, 2.35, S), (1.3, 12.6, 2.35, S), (4.7, 8.7, 2.3, S), (9.1, 8.7, 2.3, S), (4.7, 6.925, 5.5, S), (9.1, 6.925, 5.5, S)]: put('Up-down wall light', EX, x, y, r, sconce, z=z)
+for x, y, z, r in [(.45, -.04, 2.35, 0), (3.9, 0, 2.35, 0), (6.1, 2.985, 2.3, 0), (7.7, 2.985, 2.3, 0), (9.8, 0, 2.3, 0), (11.3, 0, 2.2, 0), (12.8, 0, 2.2, 0), (10.35, -5, 2.1, 0), (13.65, -5, 2.1, 0), (.5, 0, 5.3, 0), (10.4, 0, 5.4, 0), (5.1, 2.985, 5.3, 0), (8.7, 2.985, 5.3, 0), (-.04, 4.85, 2.35, E), (-.04, 6.55, 2.35, E), (-.04, 4.85, 5.3, E), (-.04, 6.55, 5.3, E), (0, 7.5, 2.35, E), (0, 2.2, 5.3, E), (13.8, .7, 2.35, WW), (13.8, 3.3, 2.35, WW), (13.84, 7.2, 2.35, WW), (13.8, 9.0, 2.35, WW), (13.8, .7, 5.3, WW), (9.95, 12.64, 2.35, S), (13.1, 12.6, 2.35, S), (1.3, 12.6, 2.35, S), (4.7, 8.7, 2.3, S), (9.1, 8.7, 2.3, S), (4.7, 6.925, 5.5, S), (9.1, 6.925, 5.5, S)]+[(17.3, y_, 1.0, E) for y_ in (-7.2, -4.4, -1.6, 1.2, 4.0)]: put('Up-down wall light', EX, x, y, r, sconce, z=z)
 X0, X1, Y0, Y1 = -3.5, 17.3, -9.5, 16
 def site(g):
     walk = GF.buffer(.75, join_style=2).difference(unary_union([GF, B(4.4, 8.7, 9.4, 13.4), B(4.4, -2, 9.4, 3), B(8.6, -2, 15, 0)])); pads = []
@@ -472,7 +512,7 @@ FFT = [n for n in names if n.startswith('FF')]; RF_ = ['Roof + parapets']; UP = 
 SC = [('01 Exterior front', (1.5, -20, 4.5), (7.2, 0, 3.0), 42, LBL), ('02 Exterior rear court', (6.9, 24, 7), (6.9, 9, 2.4), 40, LBL), ('03 Aerial', (-11, -17, 19), (7, 3, 1), 42, LBL),
  ('04 Ground floor cutaway', (4.5, -9, 19), (6.9, 5.2, 0), 46, UP+CEG+LBL), ('05 First floor cutaway', (4.5, -9, 22), (6.9, 3.6, 3), 42, RF_+CEF+LBL), ('06 Ground floor plan', (6.9, 4, 50), (6.9, 4, 0), 40, UP+CEG), ('07 First floor plan', (6.9, 4, 50), (6.9, 4, 0), 40, RF_+CEF+['Steelwork + pergolas']),
  ('10 Living', (3.95, 4.2, 2.05), (1.0, .9, 1.25), 66, LBL), ('11 Living TV wall', (3.6, .75, 2.05), (1.4, 4.5, 1.5), 66, LBL), ('12 Foyer and dining', (5.0, 3.6, 2.1), (7.6, 8.4, 1.5), 66, LBL), ('13 Open kitchen', (4.6, 7.0, 2.1), (1.0, 9.8, 1.5), 66, LBL), ('14 Suite room', (9.95, 11.9, 2.1), (13.0, 7.8, 1.2), 66, LBL), ('15 Bedroom 2', (10.0, 3.9, 2.1), (13.0, .5, 1.2), 66, LBL), ('16 Bath 1', (11.4, 6.1, 2.1), (13.2, 7.0, 1.4), 72, LBL),
- ('20 Home theatre', (3.9, 7.1, 5.3), (1.5, 10.2, 4.7), 72, LBL), ('21 Family lounge', (4.7, 6.4, 5.25), (8.4, 3.8, 4.4), 66, LBL), ('22 Bedroom 3', (3.9, 2.65, 5.25), (.6, .8, 4.3), 70, LBL), ('23 Bedroom 4', (13.3, 3.6, 5.25), (10.0, .9, 4.3), 68, LBL), ('24 Steel staircase', (4.9, 5.0, 2.1), (.6, 5.9, 2.2), 64, LBL),
+ ('20 Home theatre', (3.9, 7.1, 5.3), (1.5, 10.2, 4.7), 72, LBL), ('21 Family lounge', (4.7, 6.4, 5.25), (8.4, 3.8, 4.4), 66, LBL), ('22 Bedroom 3', ((3.45, 2.75, 5.1), (.5, .9, 4.5), 70, LBL), ('23 Bedroom 4', (13.3, 3.6, 5.25), (10.0, .9, 4.3), 68, LBL), ('24 Steel staircase', (4.9, 5.0, 2.1), (.6, 5.9, 2.2), 64, LBL),
  ('30 Pergola terrace', (10.6, -.7, 5.3), (13.3, -4.6, 4.5), 70, LBL), ('31 Rear balcony', (4.7, 7.1, 5.3), (9.2, 8.5, 4.7), 70, LBL), ('32 Courtyard pergola', (6.9, 15.6, 1.9), (6.8, 8.7, 1.7), 56, LBL), ('33 Sit-out', (6.9, -5.5, 1.7), (6.9, 3, 1.9), 52, LBL)]
 for n, e, t, f, h in SC:
     pl = 'plan' in n; b.add_scene(n, tuple(v*IN for v in e), tuple(v*IN for v in t), up=(0, 1, 0) if pl else None, fov=f, hidden_layers=[L[k] for k in h], perspective=not pl, ortho_height=24*IN)

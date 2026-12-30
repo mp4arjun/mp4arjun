@@ -46,15 +46,20 @@ for name, faces in D['defs'].items():
 tag = lambda full, t: {'Room names G': 'Names G', 'Room names F': 'Names F'}.get(full, t)
 inst = [[n, x, z, -y, r, tag(full, t)] for n, full, x, y, z, r, t in D['inst'] if tag(full, t)]
 def uri(im, fmt='JPEG', **k): b = io.BytesIO(); im.save(b, fmt, **k); return 'data:image/%s;base64,' % fmt.lower()+base64.b64encode(b.getvalue()).decode()
-tex = {k: uri(Image.open(os.path.join(ROOT, 'sketchup', v)).convert('RGB').resize((512, 512) if k in ('Rug A', 'Corten steel', 'Concrete', 'Floor wood', 'Floor marble') else (256, 256), 3), quality=82) for k, v in D['tex'].items()}
+PLAIN = ('Rug A', 'Corten steel', 'Concrete', 'Floor wood', 'Floor marble', 'Floor greige', 'Limewash', 'Grasscloth', 'Oak veneer', 'Teak honey', 'Check wall', 'Tile block print')
+ART = ('Mural', 'Gold', 'Fabric procession', 'Peacock', 'Textile', 'Kids', 'Medallion', 'Rug block')  # kept in proportion and sharp
+def shrink(k, im):
+    if k.startswith(ART): m = 384 if k[0] == 'M' and k[1] == 'e' else 900; im.thumbnail((m, m), 1); return im
+    return im.resize((512, 512) if k in PLAIN else (256, 256), 3)
+tex = {k: uri(shrink(k, Image.open(os.path.join(ROOT, 'sketchup', v)).convert('RGB')), quality=82) for k, v in D['tex'].items()}
 model = dict(mats=mats, size=None, rgb=D['rgb'], tex=tex, defs=defs, inst=inst, scenes={s[0][:2]: [[s[1][0], s[1][2], -s[1][1]], [s[2][0], s[2][2], -s[2][1]], s[3], s[4]] for s in D['scenes']})
-CAP = {'00': 'Kerala street scene (AI photoreal)', '01': 'Front', '02': 'Front left corner', '03': 'Front right corner', '04': 'Left side', '05': 'Right side', '06': 'Rear', '07': 'Rear left corner', '08': 'Rear right corner', '09': 'Aerial', '10': 'Entrance', '11': 'Rear courtyard', '12': 'Front, evening', '13': 'Pergola terrace', '14': 'Rear balcony', '15': 'Courtyard deck and swing', '16': 'Front, morning',
-       '20': 'Living', '21': 'Living, TV wall', '22': 'Dining and pooja', '23': 'Open kitchen', '24': 'Suite room', '25': 'Bedroom 2', '26': 'Bath 1', '27': 'Staircase', '30': 'Home theatre', '31': 'Family lounge', '32': 'Bedroom 3', '33': 'Bedroom 4'}
+CAP = {'00': 'Kerala street scene (AI photoreal)', '01': 'Front', '02': 'Front left corner', '03': 'Front right corner', '04': 'Left side', '05': 'Right side', '06': 'Rear', '07': 'Rear left corner', '08': 'Rear right corner', '09': 'Aerial', '10': 'Entrance', '11': 'Rear courtyard', '12': 'Front, evening', '13': 'Pergola terrace', '14': 'Rear balcony', '15': 'Courtyard deck and swing', '16': 'Front, morning', '17': 'Night, lawn and stone pavers', '18': 'Night, garden wall and sconces (8K)', '19': 'Night, front',
+       '20': 'Living', '21': 'Living, TV wall', '22': 'Dining and pooja', '23': 'Open kitchen', '24': 'Suite room', '25': 'Bedroom 2', '26': 'Bath 1', '27': 'Staircase', '28': 'Stair gallery and lanterns', '29': 'Pooja, gold lotus wall', '30': 'Home theatre', '31': 'Family lounge', '32': 'Bedroom 3', '33': 'Bedroom 4'}
 photos = []
 for folder in ('exterior/renders', 'interior-renders'):
     for f in sorted(os.listdir(os.path.join(ROOT, folder))):
         if not f.endswith('.jpg'): continue
-        im = Image.open(os.path.join(ROOT, folder, f)).convert('RGB'); im.thumbnail((1920, 1080) if f[:2] == '00' else (1440, 810), 1); photos.append([CAP[f[:2]], 'out' if folder[0] == 'e' else 'in', uri(im, quality=80)])
+        im = Image.open(os.path.join(ROOT, folder, f)).convert('RGB'); im.thumbnail((1920, 1080) if f[:2] == '00' else (1600, 900), 1); photos.append([CAP[f[:2]], 'out' if folder[0] == 'e' else 'in', uri(im, quality=80)])
 plans = []
 for k, t in (('gf', 'Ground floor plan'), ('ff', 'First floor plan'), ('el', 'Front elevation and schedules')):
     im = Image.open(f'{plan}_{k}.png').convert('RGB'); im = im.crop((0, int(im.height*(.32 if k == 'el' else 0)), int(im.width*(.86 if k == 'gf' else 1)), im.height));  # drop strays from the neighbouring drawing

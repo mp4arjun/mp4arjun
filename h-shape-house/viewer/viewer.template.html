@@ -133,7 +133,7 @@ const VIEWS=[['പുറത്ത്'],['Front','01','o'],['Rear','02','o'],['Ae
  const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
  let dirty=true;const clip=new THREE.Plane(V(0,-1,0),99);
  // materials
- const ROUGH={'Floor marble':.18,'Marble white':.2,Granite:.35,'Tile grey':.35,'Tile bath':.25,'Tile green':.2,'Tile blue':.2,'Tile subway':.2,Athangudi:.3,'Floor wood':.45,Teak:.5,Oak:.55,Walnut:.5,'Leather tan':.5,'Black gloss':.1,'Black steel':.45,'Laminate cream':.4,'Laminate green':.4,'Ceramic white':.15,'Ceramic green':.2,Mirror:.03,Chrome:.12,Steel:.35,Brass:.3,Water:.05,Glass:.05},METAL={Mirror:1,Chrome:1,Steel:.9,Brass:.9};
+ const ROUGH={'Floor marble':.18,'Marble white':.2,Granite:.35,'Tile grey':.35,'Tile bath':.25,'Tile green':.2,'Tile blue':.2,'Tile subway':.2,Athangudi:.3,'Floor wood':.45,Teak:.5,Oak:.55,Walnut:.5,'Leather tan':.5,'Black gloss':.1,'Black steel':.45,'Laminate cream':.4,'Laminate green':.4,'Ceramic white':.15,'Ceramic green':.2,Mirror:.03,Chrome:.12,Steel:.35,Brass:.3,Water:.05,Glass:.05,'Floor greige':.16,'Oak veneer':.5,'Teak honey':.45,'Oxide red':.42,'Laminate teal':.4,'Laminate ivory':.4,'Tile block print':.25},METAL={Mirror:1,Chrome:1,Steel:.9,Brass:.9};
  const load=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u}),MAT=[],glow=[];
  for(const n of M.mats){const o={roughness:ROUGH[n]??.88,metalness:METAL[n]??0,side:THREE.DoubleSide,clippingPlanes:[clip],clipShadows:true,envMapIntensity:METAL[n]?1:.45};
   if(M.tex[n]){const t=new THREE.Texture(await load(M.tex[n]));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;o.map=t}
@@ -176,7 +176,7 @@ const VIEWS=[['പുറത്ത്'],['Front','01','o'],['Rear','02','o'],['Ae
  // walking: a ray down finds the floor, a ray ahead at shin height finds walls
  const ray=new THREE.Raycaster,SOLID=['GF Walls','FF Walls','Roof + parapets','Steelwork + pergolas'],WALKON=t=>/Floors|Site|Slab|Exterior finishes|Courtyards|Walls/.test(t);const stairs=[];
  const floorAt=(x,z,y,up=.62,down=.75)=>{ray.set(V(x,y+up,z),V(0,-1,0));ray.far=up+down;const ms=[...stairs];for(const t in LAYER)if(WALKON(t))ms.push(...LAYER[t]);const v=ms.map(m=>m.visible);ms.forEach(m=>m.visible=true);const h=ray.intersectObjects(ms,false)[0];ms.forEach((m,i)=>m.visible=v[i]);return h?h.point.y:null};
- stairs.push(...LAYER['GF Furniture'].filter(m=>['Teak','Black steel'].includes(m.material.name)));
+ stairs.push(...LAYER['GF Furniture'].filter(m=>['Teak honey','Black steel'].includes(m.material.name)));
  const hits=ms=>{const v=ms.map(m=>m.visible);ms.forEach(m=>m.visible=true);const n=ray.intersectObjects(ms,false).length;ms.forEach((m,i)=>m.visible=v[i]);return n};
  const blocked=(x,z,dx,dz)=>{const d=V(dx,0,dz),L=d.length();d.normalize();for(const h of [.35,1.2]){ray.set(V(x,feet+h,z),d);ray.far=L+.22;if(hits(SOLID.flatMap(t=>LAYER[t])))return true}return false};
  const step=(dx,dz)=>{for(const [a,b] of [[dx,dz],[dx,0],[0,dz]]){if(!a&&!b)continue;const x=cam.position.x+a,z=cam.position.z+b;if(blocked(cam.position.x,cam.position.z,a,b))continue;const y=floorAt(x,z,feet);if(y===null)continue;cam.position.x=x;cam.position.z=z;feet=y;return true}return false};
