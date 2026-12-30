@@ -101,12 +101,14 @@ def wall_mural(g,w=1.0,h=2.2):
 # ---------- bedroom 1: jharokha arch around the window
 def jh_path(W=1.78,T=2.62):
     r=lobes((W,1.90),(W-.62,T),3,.26); return [(W,.12),(W,1.90)]+r[1:]+[(-x,z) for x,z in r[::-1]]+[(-W,.12)]
-def arch_paper(g,hole):
-    p=Polygon(jh_path()).difference(sbox(*hole))
-    with up(g,-1.78,0,.12): g.prism(__import__('shapely').affinity.translate(p,1.78,-.12),0,.008,'Wallpaper tropical',capb=False)
-def arch_frame(g,hole):
-    P=jh_path(); mould(g,[(-1.78,.72),(-1.78,.12),(1.78,.12),(1.78,.72)]); mould(g,[(1.78,1.80)]+P[1:-1]+[(-1.78,1.80)])
-    for s in(-1,1): spindle(g,s*1.78,.72,1.80,.034)
+def arch_paper(g,hole,W=1.78,T=2.62):
+    p=Polygon(jh_path(W,T))
+    if hole: p=p.difference(sbox(*hole))
+    with up(g,-W,0,.12): g.prism(__import__('shapely').affinity.translate(p,W,-.12),0,.008,'Wallpaper tropical',capb=False)
+def arch_frame(g,hole,W=1.78,T=2.62):
+    P=jh_path(W,T); mould(g,[(-W,.72),(-W,.12),(W,.12),(W,.72)]); mould(g,[(W,1.80)]+P[1:-1]+[(-W,1.80)])
+    for s in(-1,1): spindle(g,s*W,.72,1.80,.034)
+    if not hole: return
     x0,z0,x1,z1=hole; mould(g,[(x0-.03,z0-.01),(x0-.03,z1+.03),(x1+.03,z1+.03),(x1+.03,z0-.01)],.05,.022)
 def soft_head(g,w=2.0,z0=.25,z1=.86,m='Fabric rust'):
     n=5; q=w/n
@@ -131,3 +133,36 @@ def wall_cab(g):
     p=sbox(0,0,.62,1.35); n=Polygon([(.12,.12),(.50,.12),(.50,.62)]+lobes((.50,.62),(.31,.90),2,.28)[1:]+[(.62-x,z) for x,z in lobes((.50,.62),(.31,.90),2,.28)[-2::-1]])
     with up(g,-.31,0,1.0): g.prism(p,0,.02,'Teal',capb=False); g.prism(p.difference(n),.0205,.24,'Teal')
     F.lathe_at(g,-.08,-.12,1.13) ; g.box(.02,-.18,1.121,.06,-.05,1.34,'Fabric mustard'); g.box(.063,-.18,1.121,.10,-.05,1.30,'Fabric rust')
+# ---------- living, dining, courtyard
+def arch_mirror(g,k=.80):
+    A=[(x*k,z*k) for x,z in arch_poly()]
+    with up(g,0,-.01): g.prism(Polygon(A).simplify(1e-5),0,.012,'Mirror',capb=False)
+    with g.push(tr(0,-.01)): mould(g,A,.05,.03,True)
+def hung(g,x,z,w,h,m):
+    with g.push(tr(x,0,z)): F.art(g,w,h,m)
+def decor_wall(g):
+    """gallery of framed weaves, a brass prabhavali and a carved teak bracket"""
+    hung(g,-.55,2.02,1.30,.36,'Textile red'); hung(g,-.62,1.44,.50,.62,'Textile green'); hung(g,.98,1.92,.72,.50,'Textile band')
+    F.disc(g,-.02,-.034,2.08,.23,'Fabric olive',.014,36); r0=.165
+    mould_pts=[(-.02+r0*math.cos(math.radians(a)),2.04+r0*math.sin(math.radians(a))) for a in range(-30,211,12)]
+    with g.push(tr(0,-.049)): mould(g,mould_pts,.036,.016,m='Brass')
+    for a in range(-20,201,20): c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); F.disc(g,-.02+(r0+.03)*c,-.049,2.04+(r0+.03)*s,.016,'Brass',.012,8)
+    g.lathe(-.02,-.075,[(.045,1.93),(.05,1.95),(.022,1.98),(.04,2.03),(.018,2.08),(.026,2.11),(.0,2.15)],'Brass',12)
+    g.box(.32,-.05,1.02,.50,0,2.16,'Teak'); g.box(.29,-.07,2.1605,.53,0,2.21,'Teak'); g.box(.30,-.07,.97,.52,0,1.0195,'Teak')
+    for i in range(8):  # scrolls down the bracket
+        z=1.10+i*.135; F.disc(g,.41+(.022 if i%2 else -.022),-.0505,z,.062,'Teak',.024,16); F.disc(g,.41+(.022 if i%2 else -.022),-.075,z,.028,'Walnut',.010,12)
+def gallery(g,k=1.25):
+    m=np.diag([k,1.,k,1.]); m[2,3]=1.02-k
+    with g.push(m): decor_wall(g)
+def woven(g,drop,h=.46,r=.15,m='Brass',n=12):
+    """double-cone wire lantern; drop = ceiling to bottom tip"""
+    g.cyl(0,0,-drop+h,0,.005,'Black matt',6); g.cyl(0,0,-.03,-.0005,.05,m,14); z=-drop
+    pr=[(.020,z+.02),(r*.62,z+h*.22),(r,z+h*.44),(r*.80,z+h*.62),(.022,z+h-.02)]
+    for k in range(n):
+        for s in(-1,1):
+            P=[(q*math.cos(2*math.pi*(k+s*i*.75)/n),q*math.sin(2*math.pi*(k+s*i*.75)/n),zz) for i,(q,zz) in enumerate(pr)]
+            for a,b in zip(P,P[1:]): g.rod(a,b,.0028,m,3)
+    for q,zz in pr[1:4]:
+        C=[(q*math.cos(2*math.pi*i/n),q*math.sin(2*math.pi*i/n),zz) for i in range(n+1)]
+        for a,b in zip(C,C[1:]): g.rod(a,b,.004,m,3)
+    g.lathe(0,0,[(.0,z-.05),(.022,z+.02),(.022,z+.03)],'Black matt',10); g.lathe(0,0,[(.024,z+h-.03),(.022,z+h),(.005,z+h+.05)],'Black matt',10); g.cyl(0,0,z+.05,z+h-.05,.018,'Lamp glow',10)

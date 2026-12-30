@@ -165,5 +165,33 @@ def kids():
     d.line(spl([(0,900),(400,880),(900,905),(1300,885),(1750,900)]),fill=K,width=9)
     for x in range(60,1750,95): Pen(d,x,893,70,-90+(x%3-1)*22).poly([(0,0),(.5,.16),(1,0),(.5,-.16)],(92,128,100),K,4)
     done('kids_blind',im,86,(1024,585))
-def run(): simple(); tropical(); procession(); mural(); roundels(); kids()
+def textiles():
+    RD,GR,CR,DK=(136,40,48),(46,92,66),(226,204,164),(44,34,36)
+    # long woven red panel
+    W,H=1400,360; im=Image.new('RGB',(W,H),RD); d=ImageDraw.Draw(im)
+    for r_ in range(5):
+        for c in range(36):
+            x=c*40+(r_%2)*20; y=70+r_*36; d.polygon([(x,y-15),(x+17,y),(x,y+15),(x-17,y)],outline=CR,width=3); d.ellipse([x-4,y-4,x+4,y+4],fill=(214,150,70))
+    for c in range(47): x=c*30; d.polygon([(x,H),(x+15,H-92),(x+30,H)],fill=CR if c%2 else (214,150,70)); d.polygon([(x+8,H),(x+15,H-46),(x+22,H)],fill=RD); d.polygon([(x,0),(x+15,34),(x+30,0)],fill=CR)
+    done('textile_red',im,88,(1050,270))
+    # green beaded border with a peacock on red
+    W,H=660,820; im=Image.new('RGB',(W,H),GR); d=ImageDraw.Draw(im)
+    for m,c in((26,CR),(98,DK),(112,(214,150,70))): d.rectangle([m,m,W-m,H-m],outline=c,width=7)
+    for x in range(62,W-40,41):
+        for y in(62,H-62): d.ellipse([x-13,y-13,x+13,y+13],fill=RD,outline=CR,width=3)
+    for y in range(103,H-80,41):
+        for x in(62,W-62): d.ellipse([x-13,y-13,x+13,y+13],fill=RD,outline=CR,width=3)
+    d.rectangle([122,122,W-122,H-122],fill=RD); peacock(d,370,440,172,1,CR,5)
+    for x in range(150,W-140,40): Pen(d,x,H-130,56,-90).poly([(0,0),(.5,.2),(1,0),(.5,-.2)],GR,CR,3)
+    done('textile_green',im,88,(495,615))
+    # banded cream and green weave
+    W,H=900,620; im=Image.new('RGB',(W,H),CR); d=ImageDraw.Draw(im); y=0
+    for h,c in((90,GR),(16,CR),(26,RD),(16,CR),(120,(236,220,188)),(16,RD),(60,(214,150,70)),(16,RD),(120,(236,220,188)),(26,RD),(20,CR),(94,GR)):
+        d.rectangle([0,y,W,y+h],fill=c)
+        if h>=60:
+            n=h/2-8
+            for x in range(0,W+60,int(n*2.4)): d.polygon([(x,y+h/2-n),(x+n,y+h/2),(x,y+h/2+n),(x-n,y+h/2)],fill=RD if c!=GR else CR); d.polygon([(x,y+h/2-n*.5),(x+n*.5,y+h/2),(x,y+h/2+n*.5),(x-n*.5,y+h/2)],fill=c)
+        y+=h
+    done('textile_band',im,88,(675,465))
+def run(): simple(); tropical(); procession(); mural(); roundels(); kids(); textiles()
 if __name__=='__main__': run()
