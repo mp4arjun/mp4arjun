@@ -8,7 +8,7 @@ from shapely.geometry import box as sbox, Polygon
 from shapely.geometry import Point as ShPoint
 from shapely.ops import unary_union
 ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--views", default="")
-ap.add_argument("--crop", help="x0,x1,y0,y1 as fractions, y up"); ap.add_argument("--scale", type=int, default=100); ap.add_argument("--samples", type=int, default=96)
+ap.add_argument("--size", default="1600x900"); ap.add_argument("--crop", help="x0,x1,y0,y1 as fractions, y up"); ap.add_argument("--scale", type=int, default=100); ap.add_argument("--samples", type=int, default=96)
 ap.add_argument("--dump", required=True, help="geometry written by ../sketchup/build_skp.py"); ap.add_argument("--skp", default="", help="render these scenes of the SketchUp file instead"); ap.add_argument("--save"); ap.add_argument("--glb"); a = ap.parse_args()
 random.seed(4); np.random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -574,7 +574,7 @@ area(12, -2.5, 3.27, 2, 3, 40); area(6.9, 2.2, 2.98, 3.5, .15, 28)
 cam = bpy.data.cameras.new("Cam"); co = bpy.data.objects.new("Camera", cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_end = 500
 r_ = sc.render; r_.engine = "CYCLES"; c = sc.cycles; c.device = "CPU"; c.samples = a.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
 c.max_bounces = 7; c.diffuse_bounces = 3; c.glossy_bounces = 4; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6
-r_.resolution_x, r_.resolution_y, r_.resolution_percentage = 1600, 900, a.scale; r_.use_persistent_data = True; r_.image_settings.file_format = "JPEG"; r_.image_settings.quality = 93
+r_.resolution_x, r_.resolution_y, r_.resolution_percentage = *map(int, a.size.split('x')), a.scale; r_.use_persistent_data = True; r_.image_settings.file_format = "JPEG"; r_.image_settings.quality = 93
 if a.crop: r_.use_border = r_.use_crop_to_border = True; r_.border_min_x, r_.border_max_x, r_.border_min_y, r_.border_max_y = map(float, a.crop.split(','))
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 def setview(n):
