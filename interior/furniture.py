@@ -283,3 +283,4 @@ def car(g,col):
         for s in(-1,1):
             with g.push(tr(s*.80,y,.33),rz(90),rx(90)): g.cyl(0,0,-.11,.11,.32,'Black matt',22); g.cyl(0,0,-.118,.118,.19,'Steel',14)
     for s in(-1,1): g.box(s*.80-.0,-.01,.60,s*.42,.03,.69,'Lamp glow'); g.box(s*.80,4.18,.70,s*.45,4.21,.79,'Fabric rust')
+def lathe_at(g,x,y,z): g.lathe(x,y,[(.04,z),(.07,z+.06),(.03,z+.15),(.04,z+.18)],'Ceramic white',14)

@@ -5,7 +5,7 @@ from shapely.geometry import box as B, Polygon
 from shapely.ops import unary_union
 from openskp import create
 from geo import *
-import furniture as F
+import furniture as F, style as Y
 OUT=sys.argv[1] if len(sys.argv)>1 else 'Kerala_House_Interior.skp'
 b=create(); b.set_document_options(length_unit=2,length_precision=0); M=Mats(b)
 # ---- materials
@@ -13,11 +13,13 @@ for n,f,w,h in [('Teak','teak',1.6,.4),('Oak','oak',1.6,.4),('Walnut','walnut',1
  ('Marble white','marble_white',1.5,1.5),('Granite','granite',.5,.5),('Tile grey','tile_grey',.6,.6),('Tile bath','tile_bath',1.2,1.2),('Tile green','tile_green',.6,.6),('Tile blue','tile_blue',.6,.6),
  ('Tile subway','tile_subway',.6,.6),('Athangudi','athangudi',.4,.4),('Laterite','laterite',.8,.8),('Grass','grass',2,2),('Pebbles','pebbles',.9,.9),('Paver','paver',1.2,1.2),
  ('Fabric cream','fab_cream',.4,.4),('Fabric grey','fab_grey',.4,.4),('Fabric green','fab_green',.4,.4),('Fabric blue','fab_blue',.4,.4),('Fabric rust','fab_rust',.4,.4),('Fabric mustard','fab_mustard',.4,.4),
- ('Fabric white','fab_white',.4,.4),('Fabric taupe','fab_taupe',.4,.4),('Leather tan','leather',.5,.5),('Rug A','rug_a',1,1),('Art 1','art_1',1,1),('Art 2','art_2',1,1),('Art 3','art_3',1,1)]: M.tex(n,f,w,h)
+ ('Fabric white','fab_white',.4,.4),('Fabric taupe','fab_taupe',.4,.4),('Leather tan','leather',.5,.5),('Rug A','rug_a',1,1),('Art 1','art_1',1,1),('Art 2','art_2',1,1),('Art 3','art_3',1,1),
+ ('Wallpaper tropical','wallpaper_tropical',2.92,2.55),('Fabric procession','fab_procession',2.0,.84),('Mural gold','mural_gold',1,1),('Motif 1','motif_1',1,1),('Motif 2','motif_2',1,1),('Motif 3','motif_3',1,1),('Motif 4','motif_4',1,1),('Veneer','veneer',1.1,1.1),('Veneer peacock','veneer_peacock',1,1),
+ ('Wallcover check','wall_check',.8,.8),('Fabric check','fab_check',.6,.6),('Wall limewash','limewash',2.4,2.4),('Wall linen','wall_linen',.9,.9),('Floor greige','floor_greige',1.2,1.2),('Fabric boucle','fab_boucle',.3,.3),('Fabric olive','fab_olive',.4,.4),('Rug brown','rug_brown',1,1),('Kids blind','kids_blind',1,1),('Travertine','tile_bath',2.5,2.5)]: M.tex(n,f,w,h)
 for n,c in dict([('Wall white',(244,240,232)),('Wall ceiling',(250,249,246)),('Wall sage',(190,202,182)),('Wall blue',(184,200,212)),('Wall clay',(222,190,166)),('Wall taupe',(208,194,178)),('Wall gold',(240,222,184)),('Wall exterior',(240,234,222)),
  ('Laminate cream',(236,229,214)),('Laminate green',(112,134,114)),('Black matt',(38,38,40)),('Black gloss',(18,19,22)),('Brass',(196,154,84)),('Steel',(176,178,180)),('Chrome',(208,210,213)),('Mirror',(202,214,218)),
  ('Ceramic white',(247,246,243)),('Ceramic green',(92,122,108)),('Lamp glow',(255,226,170)),('LED warm',(255,214,140)),('Leaf',(62,108,50)),('Leaf light',(104,146,72)),('Bark',(110,84,62)),('Soil',(70,52,40)),
- ('Label',(40,44,48)),('Dimension',(196,40,32)),('Plinth',(120,112,104)),('Car white',(236,237,238)),('Car blue',(58,82,110)),('Roof tile',(150,78,56))]).items(): M.col(n,c)
+ ('Label',(40,44,48)),('Dimension',(196,40,32)),('Plinth',(120,112,104)),('Car white',(236,237,238)),('Car blue',(58,82,110)),('Roof tile',(150,78,56)),('Terracotta',(142,52,40)),('Teal',(28,92,96))]).items(): M.col(n,c)
 M.col('Glass',(190,220,225),.28); M.col('Water',(96,140,140),.7)
 # ---- tags
 L={n:b.add_layer(n,color=c,hidden=h) for n,c,h in [('01 Walls',(200,200,200),0),('02 Floors',(170,140,110),0),('03 False ceiling + lights',(255,230,160),1),('04 Roof slab',(150,90,70),1),('05 Doors',(140,90,50),0),('06 Windows',(90,150,190),0),
@@ -56,7 +58,7 @@ opens=dict(foyFam=('x',6.0,7.0,10.0,0,2.4),foyLiv=('y',11.0,3.63,5.03,0,2.4),dre
 cuts=[(o[0],o[1],o[2],o[3],o[4],o[5]) for o in list(windows.values())+list(opens.values())]+[(d[0],d[1],d[2],d[3],0,DH) for d in doors.values()]
 def crect(c): return (c[2],c[1]-.101,c[3],c[1]+.101) if c[0]=='x' else (c[1]-.101,c[2],c[1]+.101,c[3])
 # ---- walls: boolean on a cell grid, coplanar cells merged back into clean SketchUp faces
-wallmat=dict(bed1='Wall sage',bed2='Wall blue',bed3='Wall clay',master='Wall taupe',pooja='Wall gold',bath1='Tile green',bath2='Tile blue',bath3='Tile bath',bathM='Tile bath',powder='Tile green',kitchen='Tile subway',work='Tile subway',laundry='Tile subway')
+wallmat=dict(bed1='Wall limewash',bed2='Wall white',bed3='Wall linen',master='Wall linen',pooja='Wall gold',bath1='Tile green',bath2='Tile blue',bath3='Tile bath',bathM='Tile bath',powder='Tile green',kitchen='Tile subway',work='Tile subway',laundry='Tile subway')
 def room_at(x,y):
     for k,(a,c,d,e) in R.items():
         if a<x<d and c<y<e: return k
@@ -96,7 +98,7 @@ def build_walls(g):
             g.face(to3(p.exterior),mat,holes=[to3(h) for h in p.interiors])
 put('Walls',W,0,0,0,build_walls)
 # ---- floors
-fm=dict(living='Floor marble',foyer='Floor marble',stair='Floor marble',kitchen='Tile grey',work='Tile grey',store='Tile grey',laundry='Tile grey',pooja='Marble white',**{k:'Floor wood' for k in('bed1','bed2','bed3','master','dress1','dress2','dress3','dressM')},**{k:'Tile grey' for k in('bath1','bath2','bath3','bathM','powder')})
+fm=dict(living='Floor marble',foyer='Floor marble',stair='Floor marble',kitchen='Tile grey',work='Tile grey',store='Tile grey',laundry='Tile grey',pooja='Marble white',**{k:'Floor greige' for k in('bed1','bed2','bed3','master')},**{k:'Floor wood' for k in('dress1','dress2','dress3','dressM')},**{k:'Tile grey' for k in('bath1','bath2','bath3','bathM','powder')})
 def floors(g):
     grp={}
     for k,p in P.items(): grp.setdefault(fm[k],[]).append(p)
@@ -183,7 +185,7 @@ def ceiling(g,r,style):
     for (ax,ay,bx,by) in((x0+o/2,y0+o/2,x1-o/2,y0+o/2),(x0+o/2,y1-o/2,x1-o/2,y1-o/2)):
         n=max(2,round((bx-ax)/1.1))
         for i in range(n+1): g.cyl(ax+(bx-ax)*i/n,ay+(by-ay)*i/n,CD-.008,CD-.0005,.045,'LED warm',16)
-styles=dict(living='wood',master='wood',bed1='tray',bed2='tray',bed3='tray',foyer='tray')
+styles=dict(living='wood',master='tray',bed1='tray',bed2='tray',bed3='tray',foyer='tray')
 for k,r in R.items():
     if k!='stair': put('Ceiling|'+k,CE,0,0,0,ceiling,r,styles.get(k,'flat'))
 put('Ceiling|family',CE,0,0,0,ceiling,(5.1,6.1,10.8,11.3),'tray'); put('Ceiling|dining',CE,0,0,0,ceiling,(11.2,8.1,15.8,11.9),'wood'); put('Ceiling|garden lounge',CE,0,0,0,ceiling,(6.7,22.0,10.9,26.4),'wood')
@@ -257,20 +259,38 @@ put('Dining|curtain',CU,15.69,10.0,E,F.curtains,2.0,2.45,'Fabric rust',.18); put
 put('Wash area|vanity',BA,13.1,6.1,S,F.vanity,.95,.48); put('Wash area|plant',DE,12.25,6.35,0,F.plant,.8,14)
 # powder
 put('Powder|WC',BA,15.4,7.9,N,F.wc); put('Powder|vanity',BA,15.48,6.1,S,F.vanity,.55,.42)
-# bedrooms 1/2/3
-def bedroom(n,x,y,rot,d,t,hb,w=1.8):
-    put(n+'|bed',FU,x,y,rot,F.bed,w,2.05,d,t,'Teak',hb); s=1.23
-    put(n+'|nightstand',FU,x,y+s,rot,F.nightstand); put(n+'|nightstand',FU,x,y-s,rot,F.nightstand)
-bedroom('Bedroom 1',.2,8.51,WW,'Fabric green','Fabric mustard','Fabric cream'); put('Bedroom 1|rug',DE,1.75,8.51,90,F.rug,2.8,2.0,'Rug A'); put('Bedroom 1|dresser',FU,2.6,6.1,S,F.dresser,1.8); put('Bedroom 1|pouf',FU,2.6,6.95,0,F.pouf); put('Bedroom 1|blind',CU,.2,8.52,WW,F.blind,1.75,1.72,2.14); put('Bedroom 1|fan',CE,2.6,8.5,0,F.fan,z=H-.045)
-put('Bedroom 1|plant',DE,4.5,10.5,0,F.plant,1.2,21); put('Bedroom 1|art',DE,2.0,10.9,N,F.art,.6,.8,'Art 3',z=1.6); put('Bedroom 1|AC',DE,.9,10.9,N,F.ac); put('Bedroom 1|armchair',FU,2.35,10.72,8,F.armchair,'Fabric cream')
-bedroom('Bedroom 2',.2,19.71,WW,'Fabric blue','Fabric cream','Fabric grey'); put('Bedroom 2|rug',DE,1.75,19.71,90,F.rug,2.8,2.0,'Rug A'); put('Bedroom 2|desk',FU,3.85,21.78,N,F.desk); put('Bedroom 2|chair',FU,3.78,20.72,180,F.chair,'Fabric blue'); put('Bedroom 2|blind',CU,.2,19.7,WW,F.blind,1.75,1.72,2.14); put('Bedroom 2|curtain',CU,2.5,21.69,N,F.curtains,1.6,2.45,'Fabric grey',.16); put('Bedroom 2|fan',CE,2.6,19.7,0,F.fan,z=H-.045)
-put('Bedroom 2|art',DE,1.1,17.6,S,F.art,.6,.8,'Art 2',z=1.6); put('Bedroom 2|bookshelf',FU,2.45,17.6,S,F.shelves,1.1,.30,1.9,5,'Oak','books',5); put('Bedroom 2|AC',DE,.85,21.8,N,F.ac)
-bedroom('Bedroom 3',15.8,24.2,E,'Fabric rust','Fabric cream','Fabric taupe'); put('Bedroom 3|rug',DE,14.25,24.2,90,F.rug,2.8,2.0,'Rug A'); put('Bedroom 3|dresser',FU,13.9,26.4,N,F.dresser,2.0); put('Bedroom 3|pouf',FU,13.9,25.6,0,F.pouf,'Fabric rust'); put('Bedroom 3|blind',CU,15.8,24.2,E,F.blind,1.75,1.72,2.14); put('Bedroom 3|fan',CE,13.4,24.2,0,F.fan,z=H-.045)
-put('Bedroom 3|TV',FU,11.1,24.0,WW,F.tv,1.25,1.05); put('Bedroom 3|TV console',FU,11.1,24.0,WW,F.tv_console,1.6,.34,.36); put('Bedroom 3|art',DE,14.9,22.1,S,F.art,.6,.8,'Art 1',z=1.6); put('Bedroom 3|art',DE,14.1,22.1,S,F.art,.6,.8,'Art 3',z=1.6); put('Bedroom 3|plant',DE,11.5,22.45,0,F.plant,1.1,31)
-# master
-bedroom('Master',6.7,28.92,WW,'Fabric taupe','Fabric rust','Fabric cream',1.85); put('Master|rug',DE,8.35,28.92,90,F.rug,3.0,2.2,'Rug A'); put('Master|slat wall',FU,10.05,26.6,S,F.slat_panel,3.1,2.7); put('Master|TV console',FU,10.05,26.655,S,F.tv_console,3.0,.45); put('Master|TV',FU,10.05,26.655,S,F.tv,1.45,.95)
-put('Master|curtain',CU,9.3,30.69,N,F.curtains,2.0,2.45,'Fabric taupe',.2); put('Master|armchair',FU,10.95,30.35,-28,F.armchair,'Fabric green'); put('Master|side table',FU,10.35,30.2,0,F.side_table); put('Master|floor lamp',DE,11.6,30.5,0,F.lamp_floor); put('Master|blind',CU,6.7,28.92,WW,F.blind,1.72,1.72,2.14); put('Master|fan',CE,9.2,28.8,0,F.fan,z=H-.17)
-put('Master|art',DE,11.9,29.3,E,F.art,.9,1.1,'Art 1',z=1.6); put('Master|AC',DE,7.35,30.8,N,F.ac)
+# bedrooms: folk-contemporary scheme (scalloped terracotta mouldings, veneer, line-art, printed fabrics)
+WH=(-.9,.9,.9,2.1)  # window behind the beds, in head-wall coordinates
+# bedroom 1: jharokha arch round the window + gold flower mural
+put('Bedroom 1|feature wall',DE,.2,8.52,WW,Y.arch_paper,WH); put('Bedroom 1|arch moulding',DE,.2,8.52,WW,Y.arch_frame,WH); put('Bedroom 1|headboard',FU,.212,8.52,WW,Y.soft_head)
+put('Bedroom 1|bed',FU,.2,8.52,WW,Y.low_bed,1.8,2.03,'Teak','Fabric white','Fabric olive','Fabric rust','Fabric mustard')
+for y in(7.27,9.77): put('Bedroom 1|stone side table',FU,.62,y,0,Y.stone_table,False); put('Bedroom 1|pendant',CE,.62,y,0,F.pendant,1.25,'cane',.13,z=CD)
+put('Bedroom 1|rug',DE,1.95,8.52,90,F.rug,2.8,2.1,'Rug brown'); put('Bedroom 1|dresser',FU,2.6,6.1,S,F.dresser,1.8); put('Bedroom 1|pouf',FU,2.6,6.95,0,F.pouf,'Fabric boucle'); put('Bedroom 1|fan',CE,2.6,8.5,0,F.fan,z=H-.045)
+put('Bedroom 1|feature wall mural',DE,2.35,10.9,N,Y.wall_mural); put('Bedroom 1|plant',DE,4.5,10.5,0,F.plant,1.2,21); put('Bedroom 1|AC',DE,.9,10.9,N,F.ac); put('Bedroom 1|tub chair',FU,3.35,9.75,-35,Y.tub_chair)
+# bedroom 2: kids' room, checks + illustrated blind + bobbin rail
+put('Bedroom 2|feature wall',DE,.2,19.7,WW,Y.panel,-2.098,0,2.098,CD-.002,'Wallcover check',(WH,)); put('Bedroom 2|illustrated blind',CU,.21,19.7,WW,Y.kids_blind); put('Bedroom 2|headboard and rail',FU,.21,19.7,WW,Y.kids_head)
+put('Bedroom 2|bed',FU,.2,19.7,WW,Y.low_bed,1.6,2.0,'Fabric blue','Fabric cream','Fabric olive','Fabric check','Fabric rust','Fabric white',False)
+put('Bedroom 2|rug',DE,2.6,19.35,0,Y.round_rug); put('Bedroom 2|desk',FU,3.85,21.78,N,F.desk); put('Bedroom 2|chair',FU,3.78,20.72,180,F.chair,'Fabric cream'); put('Bedroom 2|curtain',CU,2.5,21.69,N,F.curtains,1.6,2.45,'Fabric cream',.16); put('Bedroom 2|fan',CE,2.6,19.7,0,F.fan,z=H-.045)
+put('Bedroom 2|teal niche cabinet',FU,1.35,17.6,S,Y.wall_cab); put('Bedroom 2|bookshelf',FU,2.45,17.6,S,F.shelves,1.1,.30,1.9,5,'Oak','books',5); put('Bedroom 2|AC',DE,.85,21.8,N,F.ac)
+for i,z in enumerate((1.95,1.55,1.15)): put('Bedroom 2|roundel',DE,4.9,20.0,E,Y.roundel,(3,4,1)[i],z=z)
+# bedroom 3: veneer head wall with line-art roundels and full-height turned posts
+put('Bedroom 3|feature wall',DE,15.8,24.2,E,Y.veneer_wall,-2.198,2.098,CD-.002,(.10,.27,.755,.92),(.90,2.10),(WH,)); put('Bedroom 3|headboard',FU,15.779,24.2,E,Y.head_print,2.0,.22,.88,.18)
+for s_ in(-1,1):
+    put('Bedroom 3|turned post',DE,15.78,24.2+s_*1.72,E,Y.totem,CD-.01)
+    for i,z in enumerate((1.35,1.71)): put('Bedroom 3|roundel',DE,15.78,24.2+s_*1.27,E,Y.roundel,(1,2,3,4)[i+(s_>0)*2],z=z)
+    put('Bedroom 3|nightstand',FU,15.779,24.2+s_*1.27,E,F.nightstand)
+put('Bedroom 3|bed',FU,15.78,24.2,E,Y.low_bed,1.8,2.03,'Teak','Fabric cream','Fabric rust','Fabric boucle','Fabric olive'); put('Bedroom 3|blind',CU,15.80,24.2,E,F.blind,1.78,1.72,2.10); put('Bedroom 3|fan',CE,13.4,24.2,0,F.fan,z=H-.045)
+put('Bedroom 3|rug',DE,14.1,24.2,90,F.rug,2.8,2.1,'Rug brown'); put('Bedroom 3|dresser',FU,13.9,26.4,N,F.dresser,2.0); put('Bedroom 3|pouf',FU,13.9,25.6,0,F.pouf,'Fabric boucle')
+put('Bedroom 3|TV',FU,11.1,24.0,WW,F.tv,1.25,1.05); put('Bedroom 3|TV console',FU,11.1,24.0,WW,F.tv_console,1.6,.34,.36); put('Bedroom 3|peacock panel',DE,14.3,22.1,S,Y.framed_peacock,z=1.6); put('Bedroom 3|plant',DE,11.5,22.45,0,F.plant,1.1,31)
+# master: bed moved to the solid south wall so the wallpaper + arch mirror composition is not cut by a window
+put('Master|feature wall',DE,10.0,26.6,S,Y.master_paper); put('Master|scalloped moulding + arch mirror',DE,10.0,26.6,S,Y.master_frame); put('Master|printed headboard',FU,10.17,26.612,S,Y.head_print)
+put('Master|bed',FU,10.17,26.6,S,Y.low_bed,1.85,2.05,'Teak','Fabric cream','Fabric green','Fabric olive','Fabric rust'); put('Master|stone side table',FU,8.93,26.98,20,Y.stone_table); put('Master|stone side table',FU,11.45,26.90,0,Y.stone_table,False)
+put('Master|rug',DE,10.1,28.45,0,F.rug,3.0,2.2,'Rug brown'); put('Master|tub chair',FU,7.35,29.55,50,Y.tub_chair)
+put('Master|feature wall veneer',DE,11.9,29.42,E,Y.veneer_wall,-1.378,1.378,CD-.002,(.14,.42,.62,.86),peacock=None)
+for i,y in enumerate((30.35,29.99,29.63,29.27)): put('Master|roundel',DE,11.88,y,E,Y.roundel,i%4+1,z=1.15)
+put('Master|turned post',DE,11.88,28.92,E,Y.totem,CD-.01); put('Master|roundel',DE,11.88,28.52,E,Y.roundel,2,z=1.15)
+put('Master|TV console',FU,11.10,30.8,N,F.tv_console,1.3,.40); put('Master|TV',FU,11.10,30.8,N,F.tv,1.15,1.05)
+put('Master|curtain',CU,9.25,30.69,N,F.curtains,2.0,2.45,'Fabric cream',.2); put('Master|blind',CU,6.7,28.92,WW,F.blind,1.72,1.72,2.14); put('Master|floor lamp',DE,7.05,30.4,0,F.lamp_floor); put('Master|fan',CE,9.4,28.8,0,F.fan,z=H-.045); put('Master|AC',DE,7.6,30.8,N,F.ac)
 # dressing
 put('Dress 1|wardrobe',KI,3.9,12.9,N,F.wardrobe,1.98,.55); put('Dress 2|wardrobe',KI,3.9,15.7,S,F.wardrobe,1.98,.55); put('Dress 3|wardrobe',KI,12.0,20.1,S,F.wardrobe,1.78,.5)
 put('Dress M|wardrobe L',KI,12.1,29.68,WW,F.wardrobe,2.2,.55,2.4,'Walnut'); put('Dress M|wardrobe R',KI,13.9,29.68,E,F.wardrobe,2.2,.55,2.4,'Walnut','Laminate cream',False); put('Dress M|pouf',FU,13.0,28.2,0,F.pouf,'Fabric rust')
@@ -327,9 +347,9 @@ for d,n,x,y,z,r,t in todo: b.add_instance(d,name=n,translation=(x*IN,y*IN,z*IN),
 IT=[LB,DM]; PL=[CE,RO]
 scenes=[('00 Dollhouse',(-11,-17,29),(8,12.6,0),36,PL+IT),('01 Plan view',(8,14,60),(8,14,0),40,PL),
  ('02 Living',(11.5,5.55,1.62),(14.6,1.6,.95),58,IT),('03 Living TV wall',(15.2,4.75,1.6),(11.3,1.9,1.15),58,IT),('04 Foyer',(9.7,3.3,1.6),(7.5,8.5,1.2),62,IT),('05 Family living',(10.5,6.7,1.62),(6.3,10.6,1.0),60,IT),
- ('06 Courtyard',(8.0,10.95,1.75),(8.15,15.5,1.2),64,IT),('07 Dining',(11.35,8.35,1.62),(15.0,10.9,1.0),62,IT),('08 Kitchen',(12.1,12.5,1.65),(14.35,15.5,1.1),66,IT),('09 Master bedroom',(11.6,27.35,1.62),(7.4,29.7,.95),60,IT),
- ('10 Master TV wall',(7.3,30.4,1.6),(10.6,26.9,1.1),60,IT),('11 Bedroom 1',(4.6,9.9,1.62),(.9,7.7,.9),62,IT),('12 Bedroom 2',(4.65,18.75,1.62),(1.0,20.5,.9),66,IT),('13 Bedroom 3',(11.35,22.35,1.62),(15.1,25.1,.9),62,IT),
- ('14 Garden lounge',(7.05,26.1,1.62),(9.9,22.9,.95),62,IT),('15 Pooja',(8.35,19.02,1.45),(10.9,19.0,1.2),50,IT),('16 Master bath',(14.25,29.45,1.6),(15.6,27.2,1.0),68,IT),('17 Sit-out',(8.4,-3.4,1.5),(8.5,3,1.15),50,IT),('18 Exterior',(20,-13,6.5),(8.5,6,1.0),40,IT),('19 Bath 2',(2.5,16.7,1.6),(.9,15.95,1.0),70,IT),('20 Kitchen fridge side',(11.4,15.55,1.65),(14.2,12.6,1.0),64,IT)]
+ ('06 Courtyard',(8.0,10.95,1.75),(8.15,15.5,1.2),64,IT),('07 Dining',(11.35,8.35,1.62),(15.0,10.9,1.0),62,IT),('08 Kitchen',(12.1,12.5,1.65),(14.35,15.5,1.1),66,IT),('09 Master bedroom',(8.45,30.25,1.5),(10.1,26.6,1.12),64,IT),
+ ('10 Master veneer wall',(7.5,28.0,1.55),(11.9,29.6,1.25),60,IT),('11 Bedroom 1',(4.65,8.0,1.55),(.2,8.62,1.2),66,IT),('12 Bedroom 2',(4.6,19.2,1.5),(.2,19.75,1.15),66,IT),('13 Bedroom 3',(11.45,23.7,1.5),(15.8,24.25,1.2),64,IT),
+ ('14 Garden lounge',(7.05,26.1,1.62),(9.9,22.9,.95),62,IT),('15 Pooja',(8.35,19.02,1.45),(10.9,19.0,1.2),50,IT),('16 Master bath',(14.25,29.45,1.6),(15.6,27.2,1.0),68,IT),('17 Sit-out',(8.4,-3.4,1.5),(8.5,3,1.15),50,IT),('18 Exterior',(20,-13,6.5),(8.5,6,1.0),40,IT),('19 Bath 2',(2.5,16.7,1.6),(.9,15.95,1.0),70,IT),('20 Kitchen fridge side',(11.4,15.55,1.65),(14.2,12.6,1.0),64,IT),('21 Bedroom 1 mural',(2.0,7.3,1.5),(2.6,10.9,1.2),62,IT)]
 for n,e,t,f,h in scenes: b.add_scene(n,tuple(v*IN for v in e),tuple(v*IN for v in t),up=(0,1,0) if n[:2]=='01' else None,fov=f,hidden_layers=[L[k] for k in h],perspective=n[:2]!='01',ortho_height=44*IN)
 data=b.to_bytes(); import struct
 # open on the dollhouse view instead of the library's default start camera

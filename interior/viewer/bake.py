@@ -9,7 +9,7 @@ def grp(n):
     if '13 Ext' in n: return 'ext'
     if any(k in n for k in('07 Cur','08 Fur','11 Decor')) and 'Staircase' not in n: return 'furn'
     return 'base'
-def isA(n): return any(k in n for k in('01 Walls','02 Floors','Roof slab','Courtyard_12','Courtyard 12','_rug_')) or ('Ceiling' in n) or 'Site,' in n
+def isA(n): return any(k in n for k in('01 Walls','02 Floors','Roof slab','Courtyard_12','Courtyard 12','_rug_')) or 'feature wall' in n or ('Ceiling' in n) or 'Site,' in n
 sets={}
 for o in list(bpy.data.objects):
     if o.type!='MESH': continue
